@@ -84,6 +84,7 @@ router.get("/", async (req, res) => {
       startDate: o.startDate,
       endDate: o.endDate || null,
       created: o.createdDate,
+      buyer: o.buyer ? { memberId: o.buyer.memberId || null, contactId: o.buyer.contactId || null } : null,
       formData: mask(o.formData || null),
       submission: null,
     };
@@ -96,6 +97,33 @@ router.get("/", async (req, res) => {
       } catch (e) { row.submissionError = e.message; }
     }
     out.orders.push(row);
+  }
+
+  // Pricing Plans checkout-form answers are saved as Wix Forms submissions. Try the known namespaces.
+  out.formSubmissions = [];
+  const namespaces = cfg.formNamespaces || ["wix.pricing_plans.v1.custom_form", "wix.pricing-plans.v1.custom_form", "wix.form_app.form"];
+  for (const ns of namespaces) {
+    try {
+      const r = await wix(c, "POST", "/form-submission-service/v4/submissions/namespace/query", {
+        query: { filter: { namespace: ns }, sort: [{ fieldName: "createdDate", order: "DESC" }], cursorPaging: { limit: 10 } },
+      });
+      const subs = r.submissions || [];
+      out.formSubmissions.push({
+        namespace: ns,
+        count: subs.length,
+        latest: subs.map((x) => ({
+          id: x.id,
+          formId: x.formId,
+          created: x.createdDate,
+          status: x.status,
+          submitter: x.submitter || null,
+          answers: mask(x.submissions || null),
+          extendedFields: x.extendedFields ? Object.keys(x.extendedFields.namespaces || x.extendedFields) : null,
+        })),
+      });
+    } catch (e) {
+      out.formSubmissions.push({ namespace: ns, error: e.message.slice(0, 200) });
+    }
   }
   res.json(out);
 });
