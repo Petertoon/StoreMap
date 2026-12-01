@@ -8,6 +8,7 @@ const vehiclesRouter = require("./routes/vehicles");
 const equipmentRouter = require("./routes/equipment");
 const propertiesRouter = require("./routes/properties");
 const communityRouter = require("./routes/community");
+const subscriptionsRouter = require("./routes/subscriptions");
 const debugCollectionsRouter = require("./routes/debug-collections"); // TEMPORARY — remove both debug lines once sites.json is confirmed
 
 const app = express();
@@ -21,6 +22,7 @@ app.use("/api/vehicles", vehiclesRouter);
 app.use("/api/equipment", equipmentRouter);
 app.use("/api/properties", propertiesRouter);
 app.use("/api/community", communityRouter);
+app.use("/api/subscriptions", subscriptionsRouter);
 app.use("/api/debug-collections", debugCollectionsRouter); // TEMPORARY
 
 app.listen(PORT, () => console.log(`Store map server running on port ${PORT}`));
