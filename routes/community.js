@@ -48,10 +48,11 @@ function findWixCreds(domain) {
     match = { siteId: want, apiKeyEnv: extra.apiKeyEnv || base.apiKeyEnv, accountIdEnv: extra.accountIdEnv || base.accountIdEnv, siteIdEnv: extra.siteIdEnv };
   }
   const c = {
-    apiKey: process.env[match.apiKeyEnv],
+    // One account-wide key (WIX_API_KEY_SERVER, "Lokaal Server", all sites) is used when set; otherwise the site's own key
+    apiKey: process.env.WIX_API_KEY_SERVER || process.env[match.apiKeyEnv],
     accountId: process.env[match.accountIdEnv],
     siteId: process.env[match.siteIdEnv],
-    from: match.siteId || want,
+    from: (match.siteId || want) + (process.env.WIX_API_KEY_SERVER ? " · server key" : " · site key"),
   };
   if (!c.siteId) return { error: `Render env var ${match.siteIdEnv} (site ID for ${want}) is not set` };
   if (!c.apiKey || !c.accountId) return { error: `API key / account ID env vars for ${want} not set on Render` };
