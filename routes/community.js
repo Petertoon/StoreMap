@@ -105,7 +105,7 @@ const ROLES = {
   phone: ["phone", "contactphone", "phonenumber"],
   email: ["contactemail", "email"],
   category: ["eventcategory", "category", "type"],
-  link: ["url", "link", "website", "weburl", "registrationlink", "registerlink", "donatelink", "podcastlink"],
+  link: ["registrationurl", "url", "link", "website", "weburl", "registrationlink", "registerlink", "donatelink", "podcastlink"],
   podcast: ["podcast", "podcasturl", "podcastlink", "rss"],
   serviceTimes: ["servicetimes", "services", "servicetime", "worshiptimes"],
   goal: ["goal", "fundraisinggoal", "target"],
