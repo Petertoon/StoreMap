@@ -298,7 +298,7 @@
     var when="";
     if(it.start){ var a=dparts(it.start); when=a.full+" · "+a.time; if(it.end){ var b=dparts(it.end); when+=" – "+(b.full===a.full?b.time:b.full+" "+b.time); } }
     var pct=it.goal&&it.raised!=null?Math.min(100,Math.round(it.raised/it.goal*100)):null;
-    var linkLabel=kind==="podcasts"?"▶ Listen to Podcast":kind==="churches"?"Visit Church Page":kind==="fundraisers"?"♥ Donate":kind==="projects"?"Help Out":"More Info / Register";
+    var linkLabel=kind==="podcasts"?"▶ Listen to Podcast":kind==="churches"?"Visit Church Page":kind==="fundraisers"?"♥ Donate":kind==="projects"?"Help Out":"Register / More Info";
     var acts=
       (it.link?'<a class="act main" target="_blank" rel="noopener" href="'+esc(it.link)+'">'+linkLabel+'</a>':'')+
       (kind==="churches"&&it.podcast?'<a class="act" target="_blank" rel="noopener" href="'+esc(it.podcast)+'">▶ Podcast</a>':'')+
