@@ -36,10 +36,11 @@ function findWixCreds(domain) {
   const match = list.find((s) => bareDomain(s.domain) === want);
   if (!match) return { error: `no site with domain ${want} in config/sites.json` };
   const c = {
-    apiKey: process.env[match.apiKeyEnv],
+    // One account-wide key (WIX_API_KEY_SERVER, "Lokaal Server", all sites) is used when set; otherwise the site's own key
+    apiKey: process.env.WIX_API_KEY_SERVER || process.env[match.apiKeyEnv],
     accountId: process.env[match.accountIdEnv],
     siteId: process.env[match.siteIdEnv],
-    from: match.siteId || want,
+    from: (match.siteId || want) + (process.env.WIX_API_KEY_SERVER ? " · server key" : " · site key"),
   };
   if (!c.apiKey || !c.accountId || !c.siteId) return { error: `env vars for ${want} not all set on Render` };
   return c;
