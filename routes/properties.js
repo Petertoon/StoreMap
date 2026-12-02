@@ -338,11 +338,11 @@ async function load() {
 function pack(cfg, items, ads, debug) {
   items.sort((a, b) => (b.featured - a.featured) || (b.created - a.created));
   return {
-    sections: (cfg.sections || []).map(({ key, label, adTitle, listTitle, addItemLink, color }) => ({ key, label, adTitle, listTitle, addItemLink, color })),
+    sections: (cfg.sections || []).map(({ key, label, adTitle, listTitle, addItemLink, color }) => ({ key, label, adTitle, listTitle, addItemLink: addItemLink || cfg.listPropertyLink || "", color })),
     regions: cfg.regions || {},
     mapCenter: cfg.mapCenter || [32.0, -102.1],
     advertise: { text: cfg.advertiseText || "Your Property Here — Advertise on Lokaal", link: cfg.advertiseLink || "" },
-    signup: { list: cfg.listPropertyLink || "", feature: cfg.featureLink || "" }, // buttons under Latest Listings
+    signup: { list: cfg.listPropertyLink || "", feature: cfg.featureLink || "", links: cfg.listLinks || {} }, // buttons under Latest Listings
     items, ads, debug,
   };
 }
