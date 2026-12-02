@@ -3,6 +3,8 @@
   "adPage": "Properties",
   "advertiseText": "Your Property Here — Advertise on Lokaal",
   "advertiseLink": "",
+  "listPropertyLink": "https://www.lokaalhome1.com/list-your-property",
+  "featureLink": "https://www.lokaalhome1.com/pricing-plans/list",
   "mapCenter": [32.0, -102.1],
   "regions": {
     "432 Midland rgn": ["Midland", "Odessa", "Andrews", "Seminole", "Wink", "Big Spring", "Monahans", "Kermit", "Stanton", "Lamesa", "Gardendale", "Pecos", "Crane", "McCamey", "Fort Stockton"],
