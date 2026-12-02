@@ -1,3 +1,10 @@
 {
-  "registerDomain": "lokaalhome1.com"
+  "registerDomain": "lokaalhome1.com",
+  "syncMinutes": 5,
+  "featuredPlans": ["Featured Listing", "Featured Commercial Listing"],
+  "featuredTargets": [
+    { "domain": "lokaalhome1.com", "collectionName": "Properties 1" },
+    { "domain": "lokaalhome1.com", "collectionName": "VecationRentals" },
+    { "domain": "lokaalhub.com", "collectionName": "Commercial" }
+  ]
 }
