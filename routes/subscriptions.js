@@ -1,9 +1,15 @@
 // routes/subscriptions.js — Lokaal subscriptions (Pricing Plans on the "register" site, Home1 for now)
 //
-// STEP 1 (this file): read-only debug view, so we can see how Wix stores an order and its form answers.
 //   GET /api/subscriptions?debug=1   -> recent Pricing Plans orders with plan, status, dates and form answers
+//   GET /api/subscriptions?sync=1    -> run the Featured switch now and show what it did
+//   GET /api/subscriptions           -> report from the last automatic run
 // Phone numbers and emails are masked, because this page is public.
-// Nothing here changes any data. Step 2 will turn Featured on/off from these orders.
+//
+// FEATURED SWITCH (runs on start-up and every few minutes):
+//   Active orders for the plans in config/subscriptions.json "featuredPlans" -> their Listing Code (checkout form)
+//   -> the listing with that Listing Code in any "featuredTargets" collection gets Featured = on and Featured Until = paid-through date.
+//   When the order is canceled or ends, Featured is turned off again.
+//   A listing you feature by hand (Featured on, Featured Until empty) is never turned off by this.
 //
 // Uses the "Lokaal Server" key (WIX_API_KEY_SERVER) and the register site from config/subscriptions.json.
 
@@ -52,6 +58,153 @@ function mask(v) {
   if (/^\+?[\d\s().-]{7,}$/.test(s)) return "***-" + s.replace(/\D/g, "").slice(-4);
   return v;
 }
+
+
+// ================= FEATURED SWITCH =================
+const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const DATA = "/wix-data/v2";
+const subCache = new Map(); // submissionId -> listing code ("" if none)
+let lastRun = { at: null, running: false, report: null };
+
+function fieldKey(coll, names) {
+  const fields = (coll && coll.fields) || [];
+  for (const w of names) {
+    const f = fields.find((x) => norm(x.displayName) === norm(w) || norm(x.key) === norm(w));
+    if (f) return f.key;
+  }
+  return null;
+}
+function codeFrom(answers) {
+  if (!answers || typeof answers !== "object") return "";
+  const keys = Object.keys(answers);
+  const k = keys.find((x) => /listing.?code/i.test(x)) || keys.find((x) => /code/i.test(x));
+  return k ? String(answers[k] || "").trim() : "";
+}
+function dateMs(v) {
+  if (!v) return null;
+  const t = Date.parse(typeof v === "object" ? v.$date || "" : v);
+  return isFinite(t) ? t : null;
+}
+
+async function allOrders(c) {
+  const out = [];
+  for (let offset = 0; offset < 1000; offset += 50) {
+    const r = await wix(c, "GET", `/pricing-plans/v2/orders?limit=50&offset=${offset}`);
+    const page = r.orders || [];
+    out.push(...page);
+    if (page.length < 50) break;
+  }
+  return out;
+}
+
+async function runSync() {
+  if (lastRun.running) return lastRun.report || { note: "already running" };
+  lastRun.running = true;
+  const rep = { at: new Date().toISOString(), activeCodes: [], targets: [], changes: [], errors: [] };
+  try {
+    const cfg = readJson("subscriptions.json") || {};
+    const plans = (cfg.featuredPlans || ["Featured Listing", "Featured Commercial Listing"]).map(norm);
+    const c = creds(cfg.registerDomain || "lokaalhome1.com");
+    if (c.error) throw new Error(c.error);
+
+    // 1. active Featured orders -> listing codes -> paid-through date
+    const active = new Map(); // normalized code -> { code, until }
+    for (const o of await allOrders(c)) {
+      if (!plans.includes(norm(o.planName))) continue;
+      if (o.status !== "ACTIVE") continue;
+      const subId = o.formData && o.formData.submissionId;
+      if (!subId) { rep.errors.push(`order ${o.id.slice(0, 8)} has no form answers (no Listing Code)`); continue; }
+      let code = subCache.get(subId);
+      if (code === undefined) {
+        try {
+          const s = await wix(c, "GET", `/form-submission-service/v4/submissions/${subId}`);
+          code = codeFrom(s.submission && s.submission.submissions);
+          subCache.set(subId, code);
+        } catch (e) { rep.errors.push(`form answers for order ${o.id.slice(0, 8)}: ${e.message.slice(0, 120)}`); continue; }
+      }
+      if (!code) { rep.errors.push(`order ${o.id.slice(0, 8)}: Listing Code left blank`); continue; }
+      const until = (o.currentCycle && o.currentCycle.endedDate) || o.endDate || null;
+      const prev = active.get(norm(code));
+      if (!prev || (dateMs(until) || Infinity) > (dateMs(prev.until) || 0)) active.set(norm(code), { code, until, plan: o.planName });
+    }
+    rep.activeCodes = [...active.values()].map((x) => ({ code: x.code, plan: x.plan, until: x.until }));
+
+    // 2. walk each listing collection and switch Featured on/off
+    const targets = cfg.featuredTargets || [];
+    const matched = new Set();
+    for (const t of targets) {
+      const d = { domain: t.domain, collection: t.collectionName, checked: 0, errors: [] };
+      rep.targets.push(d);
+      const tc = creds(t.domain);
+      if (tc.error) { d.errors.push(tc.error); continue; }
+      let coll;
+      try {
+        const list = (await wix(tc, "GET", `${DATA}/collections?paging.limit=200`)).collections || [];
+        coll = list.find((x) => norm(x.displayName) === norm(t.collectionName)) || list.find((x) => norm(x.id) === norm(t.collectionName));
+      } catch (e) { d.errors.push("collections: " + e.message.slice(0, 150)); continue; }
+      if (!coll) { d.errors.push("collection not found"); continue; }
+      const kCode = fieldKey(coll, ["Listing Code", "listingCode", "code"]);
+      const kFeat = fieldKey(coll, ["Featured"]);
+      const kUntil = fieldKey(coll, ["Featured Until", "featuredUntil"]);
+      d.fields = { listingCode: kCode, featured: kFeat, featuredUntil: kUntil };
+      if (!kCode || !kFeat) { d.errors.push("needs Listing Code and Featured columns"); continue; }
+
+      let rows = [];
+      try {
+        for (let offset = 0; offset < 3000; offset += 100) {
+          const r = await wix(tc, "POST", `${DATA}/items/query`, { dataCollectionId: coll.id, query: { paging: { limit: 100, offset } } });
+          const page = r.dataItems || [];
+          rows.push(...page);
+          if (page.length < 100) break;
+        }
+      } catch (e) { d.errors.push("items: " + e.message.slice(0, 150)); continue; }
+
+      for (const item of rows) {
+        const data = item.data || {};
+        const code = norm(data[kCode]);
+        if (!code) continue;
+        d.checked++;
+        const on = data[kFeat] === true;
+        const untilNow = kUntil ? dateMs(data[kUntil]) : null;
+        const a = active.get(code);
+        let next = null;
+        if (a) {
+          matched.add(code);
+          const want = a.until ? dateMs(a.until) : null;
+          if (!on || (kUntil && want !== untilNow)) {
+            next = { ...data, [kFeat]: true };
+            if (kUntil) next[kUntil] = a.until ? { $date: new Date(a.until).toISOString() } : null;
+          }
+        } else if (on && untilNow) {
+          // was turned on by a subscription that is no longer active
+          next = { ...data, [kFeat]: false };
+          if (kUntil) next[kUntil] = null;
+        }
+        if (!next) continue;
+        const id = item.id || data._id;
+        try {
+          await wix(tc, "PUT", `${DATA}/items/${id}`, { dataCollectionId: coll.id, dataItem: { id, data: next } });
+          rep.changes.push(`${next[kFeat] ? "ON " : "OFF"} ${data[kCode]} · ${t.collectionName}${data.title ? " · " + data.title : ""}`);
+        } catch (e) { d.errors.push(`update ${data[kCode]}: ${e.message.slice(0, 150)}`); }
+      }
+    }
+    for (const [code, a] of active) if (!matched.has(code)) rep.errors.push(`Listing Code "${a.code}" is paid for but no listing has it`);
+  } catch (e) { rep.errors.push(e.message); }
+  lastRun = { at: rep.at, running: false, report: rep };
+  return rep;
+}
+
+// run 20 s after start-up, then every few minutes
+const MINUTES = Math.max(1, Number((readJson("subscriptions.json") || {}).syncMinutes) || 5);
+setTimeout(() => runSync().catch(() => {}), 20000);
+setInterval(() => runSync().catch(() => {}), MINUTES * 60000);
+
+router.get("/", async (req, res, next) => {
+  if (req.query.debug) return next();
+  res.set("Cache-Control", "no-store");
+  if (req.query.sync) return res.json(await runSync());
+  res.json({ everyMinutes: MINUTES, lastRun: lastRun.report || "not run yet (runs 20 seconds after start-up)" });
+});
 
 router.get("/", async (req, res) => {
   res.set("Cache-Control", "no-store");
