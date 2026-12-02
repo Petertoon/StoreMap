@@ -157,7 +157,7 @@ function text(v) {
 }
 const isPlaceholder = (s) => /placeholder text/i.test(String(s || ""));
 function titleCase(s) { return s.replace(/\b[a-z]/g, (c) => c.toUpperCase()); }
-function cleanCity(s) { return titleCase(text(s).replace(/[.,]+$/, "").replace(/,\s*tx$/i, "").toLowerCase()); }
+function cleanCity(s) { return titleCase(text(s).replace(/[.,]+$/, "").replace(/[,\s]+(tx|texas)\.?$/i, "").toLowerCase()); }
 function addressText(v) {
   if (!v) return "";
   if (typeof v === "string") return text(v);
