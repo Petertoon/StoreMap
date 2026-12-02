@@ -98,6 +98,8 @@ const ROLES = {
   email: ["agentemail", "email"],
   website: ["website", "weburl", "bookinglink", "url"],
   featured: ["featured"],
+  code: ["listingcode"],
+  featuredUntil: ["featureduntil"],
   order: ["order"],
   // Biz Listings
   page: ["page"],
@@ -280,6 +282,7 @@ async function load() {
           email: text(r[f.email]),
           website: /^https?:\/\//i.test(text(r[f.website])) ? text(r[f.website]) : "",
           featured: !!(f.featured && r[f.featured] === true),
+          code: text(r[f.code]),
           specs: specs.map(([label, k]) => [label, text(r[k])]).filter(([, v]) => v && v !== "0"),
           more,
           link: itemLink(r, src.domain),
