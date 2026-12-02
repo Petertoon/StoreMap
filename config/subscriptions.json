@@ -1,10 +1,27 @@
 {
   "registerDomain": "lokaalhome1.com",
   "syncMinutes": 5,
-  "featuredPlans": ["Featured Listing", "Featured Commercial Listing"],
+  "featuredPlans": [
+    "Featured Listing",
+    "Featured Commercial Listing"
+  ],
   "featuredTargets": [
-    { "domain": "lokaalhome1.com", "collectionName": "Properties 1" },
-    { "domain": "lokaalhome1.com", "collectionName": "VecationRentals" },
-    { "domain": "lokaalhub.com", "collectionName": "Commercial" }
-  ]
+    {
+      "domain": "lokaalhome1.com",
+      "collectionName": "Properties 1",
+      "prefix": "PR"
+    },
+    {
+      "domain": "lokaalhome1.com",
+      "collectionName": "VecationRentals",
+      "prefix": "VC"
+    },
+    {
+      "domain": "lokaalhub.com",
+      "collectionName": "Commercial",
+      "prefix": "CM"
+    }
+  ],
+  "autoCodes": true,
+  "firstCodeNumber": 1001
 }
