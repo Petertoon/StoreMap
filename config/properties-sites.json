@@ -5,10 +5,44 @@
   "advertiseLink": "",
   "listPropertyLink": "https://www.lokaalhome1.com/list-your-property",
   "featureLink": "https://www.lokaalhome1.com/pricing-plans/list",
-  "mapCenter": [32.0, -102.1],
+  "mapCenter": [
+    32.0,
+    -102.1
+  ],
   "regions": {
-    "432 Midland rgn": ["Midland", "Odessa", "Andrews", "Seminole", "Wink", "Big Spring", "Monahans", "Kermit", "Stanton", "Lamesa", "Gardendale", "Pecos", "Crane", "McCamey", "Fort Stockton"],
-    "806 Lubbock rgn": ["Lubbock", "Levelland", "Brownfield", "Plainview", "Slaton", "Wolfforth", "Shallowater", "Idalou", "Post", "Tahoka", "Littlefield", "Abernathy", "Lorenzo", "Ralls"]
+    "432 Midland rgn": [
+      "Midland",
+      "Odessa",
+      "Andrews",
+      "Seminole",
+      "Wink",
+      "Big Spring",
+      "Monahans",
+      "Kermit",
+      "Stanton",
+      "Lamesa",
+      "Gardendale",
+      "Pecos",
+      "Crane",
+      "McCamey",
+      "Fort Stockton"
+    ],
+    "806 Lubbock rgn": [
+      "Lubbock",
+      "Levelland",
+      "Brownfield",
+      "Plainview",
+      "Slaton",
+      "Wolfforth",
+      "Shallowater",
+      "Idalou",
+      "Post",
+      "Tahoka",
+      "Littlefield",
+      "Abernathy",
+      "Lorenzo",
+      "Ralls"
+    ]
   },
   "sections": [
     {
@@ -17,9 +51,13 @@
       "adTitle": "Residential",
       "listTitle": "Find Homes",
       "color": "#1f5a2a",
-      "addItemLink": "",
+      "addItemLink": "https://www.lokaalhome1.com/list-your-property?form=home",
       "sources": [
-        { "domain": "lokaalhome1.com", "collectionName": "Properties 1", "fields": {} }
+        {
+          "domain": "lokaalhome1.com",
+          "collectionName": "Properties 1",
+          "fields": {}
+        }
       ]
     },
     {
@@ -30,7 +68,11 @@
       "color": "#7a2318",
       "addItemLink": "",
       "sources": [
-        { "domain": "lokaalhub.com", "collectionName": "Commercial", "fields": {} }
+        {
+          "domain": "lokaalhub.com",
+          "collectionName": "Commercial",
+          "fields": {}
+        }
       ]
     },
     {
@@ -41,10 +83,19 @@
       "color": "#a06a12",
       "priceSuffix": "/ night",
       "defaultListing": "For Rent",
-      "addItemLink": "",
+      "addItemLink": "https://www.lokaalhome1.com/list-your-property?form=vac",
       "sources": [
-        { "domain": "lokaalhome1.com", "collectionName": "VecationRentals", "fields": {} }
+        {
+          "domain": "lokaalhome1.com",
+          "collectionName": "VecationRentals",
+          "fields": {}
+        }
       ]
     }
-  ]
+  ],
+  "listLinks": {
+    "res": "https://www.lokaalhome1.com/list-your-property?form=home",
+    "com": "",
+    "vac": "https://www.lokaalhome1.com/list-your-property?form=vac"
+  }
 }
