@@ -338,6 +338,7 @@ function pack(cfg, items, ads, debug) {
     sections: (cfg.sections || []).map(({ key, label, adTitle, listTitle, addItemLink }) => ({ key, label, adTitle, listTitle, addItemLink })),
     regions: cfg.regions || {},
     advertise: { text: cfg.advertiseText || "Your Equipment Here — Advertise on Lokaal", link: cfg.advertiseLink || "" },
+    signup: { list: cfg.listItemLink || "", listText: cfg.listItemText || "", feature: cfg.featureLink || "", featureText: cfg.featureText || "" }, // buttons under Latest Listings
     items, ads, debug,
   };
 }
