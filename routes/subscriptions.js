@@ -11,6 +11,9 @@
 //   When the order is canceled or ends, Featured is turned off again.
 //   A listing you feature by hand (Featured on, Featured Until empty) is never turned off by this.
 //
+// LISTING CODES: every listing with an empty Listing Code gets the next code for its collection,
+//   e.g. PR-1001, PR-1002 ("prefix" in featuredTargets). Codes you typed yourself are kept.
+//
 // Uses the "Lokaal Server" key (WIX_API_KEY_SERVER) and the register site from config/subscriptions.json.
 
 const express = require("express");
@@ -158,6 +161,32 @@ async function runSync() {
           if (page.length < 100) break;
         }
       } catch (e) { d.errors.push("items: " + e.message.slice(0, 150)); continue; }
+
+      // give listings without a code the next number for this collection's prefix
+      const prefix = String(t.prefix || "").toUpperCase();
+      if (prefix && cfg.autoCodes !== false) {
+        const re = new RegExp("^" + prefix + "-?(\\d+)$", "i");
+        let next = Math.max(Number(cfg.firstCodeNumber) || 1001, 0);
+        for (const item of rows) {
+          const m = String((item.data || {})[kCode] || "").trim().match(re);
+          if (m) next = Math.max(next, Number(m[1]) + 1);
+        }
+        const blank = rows.filter((item) => !String((item.data || {})[kCode] || "").trim())
+          .sort((a, b) => (dateMs((a.data || {})._createdDate) || 0) - (dateMs((b.data || {})._createdDate) || 0));
+        d.newCodes = 0;
+        for (const item of blank) {
+          const data = item.data || {};
+          const code = `${prefix}-${next}`;
+          const id = item.id || data._id;
+          try {
+            await wix(tc, "PUT", `${DATA}/items/${id}`, { dataCollectionId: coll.id, dataItem: { id, data: { ...data, [kCode]: code } } });
+            data[kCode] = code;
+            next++;
+            d.newCodes++;
+            rep.changes.push(`CODE ${code} · ${t.collectionName}${data.title ? " · " + data.title : ""}`);
+          } catch (e) { d.errors.push(`code for ${data.title || id}: ${e.message.slice(0, 150)}`); break; }
+        }
+      }
 
       for (const item of rows) {
         const data = item.data || {};
