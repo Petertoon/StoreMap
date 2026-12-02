@@ -336,6 +336,7 @@ function pack(cfg, items, ads, debug) {
     regions: cfg.regions || {},
     mapCenter: cfg.mapCenter || [32.0, -102.1],
     advertise: { text: cfg.advertiseText || "Your Property Here — Advertise on Lokaal", link: cfg.advertiseLink || "" },
+    signup: { list: cfg.listPropertyLink || "", feature: cfg.featureLink || "" }, // buttons under Latest Listings
     items, ads, debug,
   };
 }
