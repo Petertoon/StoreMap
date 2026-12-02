@@ -157,6 +157,12 @@
   .act.main{background:var(--maroon);color:#fff}
   .act.wide{grid-column:1/-1}
   .seller{text-align:center;padding:12px;font-weight:800;background:#efe5cf;grid-column:1/-1}
+  .featbox{margin-top:14px;border:2px dashed var(--tan);border-radius:14px;padding:12px;text-align:center;background:#fffaf0}
+  .featbox .code{font-size:15px}.featbox .code b{font-size:18px;letter-spacing:1px;color:var(--maroon)}
+  .featbox .cp{margin-left:8px;border:2px solid var(--tan);background:#fff;border-radius:10px;padding:4px 10px;font-weight:800;color:var(--maroon)}
+  .featbox .go{display:block;margin-top:10px;background:var(--maroon);color:#fff;text-decoration:none;border-radius:12px;padding:11px;font-weight:800}
+  .featbox small{display:block;margin-top:6px;color:var(--muted)}
+  .featbox.on{border-style:solid;border-color:var(--gold);font-weight:800;color:var(--gold)}
   .loading{color:#fff;text-align:center;padding:40px 0}
 </style>
 </head>
@@ -531,18 +537,31 @@
         (it.link?'<a class="act" target="_blank" rel="noopener" href="'+esc(it.link)+'">Full Listing</a>':'')+
         '<button class="act" data-share="'+esc(share)+'" data-title="'+esc(it.title)+'">Share</button>'+
         (it.seller?'<div class="seller">Agent: '+esc(it.seller)+'</div>':'')+
-      '</div></div>';
+      '</div>'+featBox(it)+'</div>';
     var acts=$("sheet").querySelectorAll(".act"); if(acts.length%2) acts[acts.length-1].classList.add("wide");
     $("pop").classList.add("open");
+  }
+  function featBox(it){
+    var link=(D.signup||{}).feature;
+    if(it.featured) return '<div class="featbox on">★ Featured Listing</div>';
+    if(!it.code||!link) return '';
+    return '<div class="featbox"><div class="code">Own this listing? Your Listing Code: <b>'+esc(it.code)+'</b>'+
+      '<button class="cp" data-copy="'+esc(it.code)+'">Copy</button></div>'+
+      '<a class="go" href="'+esc(link)+'" target="_blank" rel="noopener">★ Feature this listing</a>'+
+      '<small>Choose Featured Listing and enter this code at checkout.</small></div>';
   }
   function closePop(){$("pop").classList.remove("open");}
 
   document.addEventListener("click",function(e){
-    var t=e.target.closest("[data-sec],[data-id],[data-f],[data-close],[data-closebox],[data-share],[data-map]");
+    var t=e.target.closest("[data-sec],[data-id],[data-f],[data-close],[data-closebox],[data-share],[data-map],[data-copy]");
     if(!t){ if(e.target.id==="pop") closePop(); return; }
     if(t.tagName==="SELECT") return;
     if(t.hasAttribute("data-map")) return openMap();
     if(t.hasAttribute("data-close")) return closePop();
+    if(t.hasAttribute("data-copy")){ var cv=t.getAttribute("data-copy");
+      var done=function(){t.textContent="Copied";};
+      if(navigator.clipboard) navigator.clipboard.writeText(cv).then(done,function(){prompt("Your Listing Code:",cv);});
+      else prompt("Your Listing Code:",cv); return; }
     if(t.hasAttribute("data-closebox")){ sec=""; setUrl(); render(); return; }
     if(t.hasAttribute("data-share")){ var u=t.getAttribute("data-share");
       if(navigator.share) navigator.share({title:t.getAttribute("data-title"),url:u}).catch(function(){});
