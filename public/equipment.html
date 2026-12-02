@@ -103,6 +103,7 @@
   .rentpill{display:inline-block;margin-top:4px;background:#1f5a2a;color:#fff;font-weight:800;font-size:13px;padding:3px 10px;border-radius:999px}
   .p.small{font-size:14px!important}
   .addbtn{display:block;margin-top:14px;text-align:center;text-decoration:none;background:var(--cream);color:var(--maroon);border:3px solid var(--tan);border-radius:14px;padding:11px;font-weight:800}
+  .featbtn{background:var(--maroon);color:#fff;border-color:var(--maroon)}
 
   /* popup */
   .pop{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;justify-content:center;z-index:50}
@@ -246,7 +247,13 @@
   function renderLatest(){
     var list=D.items.filter(inArea).slice().sort(function(a,b){return (b.created||0)-(a.created||0);}).slice(0,5);
     $("results").innerHTML='<div class="panel"><h2>'+SLIDERS+'Latest Listings</h2>'+
-      (list.length?list.map(function(it){return rowHtml(it,"row");}).join(""):'<div class="none" style="color:var(--muted)">No equipment in this area yet.</div>')+'</div>';
+      (list.length?list.map(function(it){return rowHtml(it,"row");}).join(""):'<div class="none" style="color:var(--muted)">No equipment in this area yet.</div>')+signupBtns()+'</div>';
+  }
+  function signupBtns(){
+    var su=D.signup||{},h='';
+    if(su.list) h+='<a class="addbtn" href="'+esc(su.list)+'" target="_blank" rel="noopener">'+esc(su.listText||"＋ List Your Item")+'</a>';
+    if(su.feature) h+='<a class="addbtn featbtn" href="'+esc(su.feature)+'" target="_blank" rel="noopener">'+esc(su.featureText||"★ Advertise Here")+'</a>';
+    return h;
   }
 
   function secItems(){ return D.items.filter(function(it){return it.sec===sec&&inArea(it);}); }
