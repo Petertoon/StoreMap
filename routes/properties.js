@@ -134,6 +134,8 @@ function mapFields(coll, overrides = {}) {
   for (const [role, names] of Object.entries(ROLES)) map[role] = overrides[role] || find(names);
   if (!map.title) map.title = "title";
   const specs = SPECS.map(([label, names]) => [label, find(names)]).filter(([, k]) => k);
+  // every description-like column (e.g. "Description" and "Description."), first one with text wins
+  map.descAll = fields.filter((x) => ROLES.desc.some((w) => norm(x.displayName) === norm(w) || norm(x.key) === norm(w))).map((x) => x.key);
   return { map, specs };
 }
 
@@ -151,7 +153,7 @@ function text(v) {
 }
 const isPlaceholder = (s) => /placeholder text/i.test(String(s || ""));
 function titleCase(s) { return s.replace(/\b[a-z]/g, (c) => c.toUpperCase()); }
-function cleanCity(s) { return titleCase(text(s).replace(/[.,]+$/, "").replace(/,\s*tx$/i, "").toLowerCase()); }
+function cleanCity(s) { return titleCase(text(s).replace(/[.,]+$/, "").replace(/[,\s]+(tx|texas)\.?$/i, "").toLowerCase()); }
 function addressText(v) {
   if (!v) return "";
   if (typeof v === "string") return /[a-z]/i.test(v) ? text(v) : "";
@@ -235,7 +237,7 @@ async function load() {
       d.collectionFound = coll ? coll.displayName || coll.id : null;
       if (!coll) { d.errors.push(`collection "${src.collectionName}" not found`); continue; }
       const { map: f, specs } = mapFields(coll, src.fields);
-      const used = new Set(Object.values(f).filter(Boolean).concat(specs.map(([, k]) => k)));
+      const used = new Set(Object.values(f).flat().filter(Boolean).concat(specs.map(([, k]) => k)));
       const labelOf = {}; (coll.fields || []).forEach((x) => { labelOf[x.key] = x.displayName || x.key; });
       d.fieldsSeen = (coll.fields || []).map((x) => `${x.displayName} → ${x.key}`);
       d.fieldMap = f; d.specs = specs;
@@ -276,7 +278,8 @@ async function load() {
           city,
           region: text(r[f.region]) || cityToRegion(city, cfg.regions),
           address: addressText(addr),
-          desc: isPlaceholder(r[f.desc]) ? "" : text(r[f.desc]),
+          desc: (f.descAll || [f.desc]).map((k) => text(String(r[k] == null || typeof r[k] === "object" ? "" : r[k]).replace(/<[^>]+>/g, " ")))
+            .find((t) => t && !isPlaceholder(t)) || "",
           seller: text(r[f.seller]),
           phone: text(r[f.phone]),
           email: text(r[f.email]),
