@@ -89,6 +89,7 @@
   .panel{margin-top:14px;background:var(--cream);border-radius:20px;overflow:hidden;border:3px solid var(--cream2);box-shadow:0 3px 10px #0005}
   .panel h2{margin:0;display:flex;align-items:center;gap:12px;background:linear-gradient(var(--maroon2),var(--maroon));color:#fff;font-size:20px;padding:12px 16px}
   .addbtn{display:block;margin-top:14px;text-align:center;text-decoration:none;background:var(--cream);color:var(--maroon);border:3px solid var(--tan);border-radius:14px;padding:11px;font-weight:800}
+  .featbtn{background:var(--maroon);color:#fff;border-color:var(--maroon)}
 
   /* map — built from the property-map repo (Mapbox satellite, clusters, collapsible card strip) */
   .mapwrap{position:fixed;inset:0;z-index:40;background:#222;display:flex;flex-direction:column}
@@ -302,7 +303,14 @@
   function renderLatest(){
     var list=D.items.filter(inArea).slice().sort(function(a,b){return (b.created||0)-(a.created||0);}).slice(0,5);
     $("results").innerHTML='<div class="panel"><h2>'+SLIDERS+'Latest Listings</h2>'+
-      (list.length?list.map(function(it){return rowHtml(it,"row");}).join(""):'<div class="none" style="color:var(--muted)">No properties in this area yet.</div>')+'</div>';
+      (list.length?list.map(function(it){return rowHtml(it,"row");}).join(""):'<div class="none" style="color:var(--muted)">No properties in this area yet.</div>')+
+      signupBtns()+'</div>';
+  }
+  function signupBtns(){
+    var su=D.signup||{},h='';
+    if(su.list) h+='<a class="addbtn" href="'+esc(su.list)+'" target="_blank" rel="noopener">＋ List Your Property</a>';
+    if(su.feature) h+='<a class="addbtn featbtn" href="'+esc(su.feature)+'" target="_blank" rel="noopener">★ Feature Your Listing</a>';
+    return h;
   }
   function secItems(){ return D.items.filter(function(it){return it.sec===sec&&inArea(it);}); }
 
