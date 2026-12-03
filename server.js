@@ -11,12 +11,15 @@ const communityRouter = require("./routes/community");
 const subscriptionsRouter = require("./routes/subscriptions");
 const restaurantsRouter = require("./routes/restaurants");
 const appsRouter = require("./routes/apps");
+const homeRouter = require("./routes/home");
+const searchRouter = require("./routes/search");
+const imagesRouter = require("./routes/images");
 const debugCollectionsRouter = require("./routes/debug-collections"); // TEMPORARY — remove both debug lines once sites.json is confirmed
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(express.static(path.join(__dirname, "public"), { extensions: ["html"] })); // /stores, /bizcards, /exchange, /vehicles, /equipment, /properties, /community, /restaurants and /apps serve their .html pages
+app.use(express.static(path.join(__dirname, "public"), { extensions: ["html"] })); // /stores, /bizcards, /exchange, /vehicles, /equipment, /properties, /community, /restaurants, /apps and /home serve their .html pages
 app.use("/api/stores", storesRouter);
 app.use("/api/bizcards", bizcardsRouter);
 app.use("/api/exchange", exchangeRouter);
@@ -27,6 +30,9 @@ app.use("/api/community", communityRouter);
 app.use("/api/subscriptions", subscriptionsRouter);
 app.use("/api/restaurants", restaurantsRouter);
 app.use("/api/apps", appsRouter);
+app.use("/api/home", homeRouter);
+app.use("/api/search", searchRouter);
+app.use("/api/images", imagesRouter);
 app.use("/api/debug-collections", debugCollectionsRouter); // TEMPORARY
 
 app.listen(PORT, () => console.log(`Store map server running on port ${PORT}`));
