@@ -1,0 +1,103 @@
+{
+  "title": "Apps & Tools",
+  "subtitle": "Run your business, church and home with Lokaal",
+  "loginTitle": "Log in",
+  "solutionsTitle": "Lokaalapp Solutions",
+  "solutionsNote": "Monthly plans. Tap one to learn more or sign up.",
+  "apps": [
+    {
+      "key": "church",
+      "name": "Church Podcast & YouTube",
+      "tagline": "Share sermons by podcast and video",
+      "icon": "church",
+      "loginUrl": "",
+      "infoUrl": "",
+      "price": "",
+      "wide": true
+    },
+    {
+      "key": "biblecivs",
+      "name": "Biblical Civilization",
+      "tagline": "Build history from Genesis onward",
+      "icon": "bible",
+      "loginUrl": "",
+      "infoUrl": "",
+      "price": "",
+      "wide": true
+    },
+    {
+      "key": "contractor",
+      "name": "Contractor POS",
+      "tagline": "Jobs, quotes and invoices for builders",
+      "icon": "contractor",
+      "loginUrl": "",
+      "infoUrl": "",
+      "price": ""
+    },
+    {
+      "key": "multipos",
+      "name": "MultiPOS",
+      "tagline": "Point of sale with your phone as scanner",
+      "icon": "multipos",
+      "loginUrl": "",
+      "infoUrl": "",
+      "price": ""
+    },
+    {
+      "key": "papa",
+      "name": "Papa's Shop",
+      "tagline": "Job board and bookkeeping",
+      "icon": "papa",
+      "loginUrl": "",
+      "infoUrl": "",
+      "price": ""
+    },
+    {
+      "key": "mama",
+      "name": "Mama's To-Do List",
+      "tagline": "Home life together, one task at a time",
+      "icon": "mama",
+      "loginUrl": "",
+      "infoUrl": "",
+      "price": ""
+    },
+    {
+      "key": "sds",
+      "name": "SDS",
+      "tagline": "Store Display System",
+      "icon": "sds",
+      "loginUrl": "",
+      "infoUrl": "",
+      "price": ""
+    },
+    {
+      "key": "kds",
+      "name": "KDS",
+      "tagline": "Kitchen Display System",
+      "icon": "kds",
+      "loginUrl": "https://e-g-kdslokaala-1.onrender.com",
+      "infoUrl": "",
+      "price": ""
+    },
+    {
+      "key": "farm",
+      "name": "Farm & Ranch",
+      "tagline": "Plan, track and manage your operation",
+      "icon": "farm",
+      "loginUrl": "",
+      "infoUrl": "",
+      "price": "",
+      "wide": true
+    },
+    {
+      "key": "farmgame",
+      "name": "Papa's Farm Game",
+      "tagline": "Run a farm just for fun",
+      "icon": "farmgame",
+      "loginUrl": "",
+      "infoUrl": "",
+      "price": "",
+      "wide": true
+    }
+  ]
+}
