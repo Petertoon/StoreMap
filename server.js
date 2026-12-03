@@ -10,12 +10,13 @@ const propertiesRouter = require("./routes/properties");
 const communityRouter = require("./routes/community");
 const subscriptionsRouter = require("./routes/subscriptions");
 const restaurantsRouter = require("./routes/restaurants");
+const appsRouter = require("./routes/apps");
 const debugCollectionsRouter = require("./routes/debug-collections"); // TEMPORARY — remove both debug lines once sites.json is confirmed
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(express.static(path.join(__dirname, "public"), { extensions: ["html"] })); // /stores, /bizcards, /exchange, /vehicles, /equipment, /properties, /community and /restaurants serve their .html pages
+app.use(express.static(path.join(__dirname, "public"), { extensions: ["html"] })); // /stores, /bizcards, /exchange, /vehicles, /equipment, /properties, /community, /restaurants and /apps serve their .html pages
 app.use("/api/stores", storesRouter);
 app.use("/api/bizcards", bizcardsRouter);
 app.use("/api/exchange", exchangeRouter);
@@ -25,6 +26,7 @@ app.use("/api/properties", propertiesRouter);
 app.use("/api/community", communityRouter);
 app.use("/api/subscriptions", subscriptionsRouter);
 app.use("/api/restaurants", restaurantsRouter);
+app.use("/api/apps", appsRouter);
 app.use("/api/debug-collections", debugCollectionsRouter); // TEMPORARY
 
 app.listen(PORT, () => console.log(`Store map server running on port ${PORT}`));
