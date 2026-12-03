@@ -66,3 +66,28 @@
     }).observe(document.body, { childList: true, subtree: true });
   });
 })();
+
+/* "‹ Home" bar: shows at the top of a page when you came from the home page (search result or tile),
+   so you are never stuck on a page. It returns to the home page with your search still filled in. */
+(function () {
+  var page = (location.pathname.replace(/^\/+|\.html$|\/+$/g, "") || "home").toLowerCase();
+  if (page === "home" || page === "index") return;
+  var home = null;
+  try { home = sessionStorage.getItem("lokaalHome"); } catch (e) {}
+  if (!home && !/[?&]from=home\b/.test(location.search)) return;
+  home = home || "/home";
+  var css = document.createElement("style");
+  css.textContent =
+    ".lk-back{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:8px;max-width:640px;margin:0 auto;padding:8px 12px 4px;background:#f7f6f2}" +
+    ".lk-back a{display:inline-flex;align-items:center;gap:6px;background:#1a1d22;color:#fff;text-decoration:none;font:800 15px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:10px 16px 10px 12px;border-radius:999px;box-shadow:0 2px 10px #0002}" +
+    ".lk-back a svg{color:#8bc34a}";
+  document.head.appendChild(css);
+  function add() {
+    if (document.querySelector(".lk-back")) return;
+    var bar = document.createElement("div");
+    bar.className = "lk-back";
+    bar.innerHTML = '<a href="' + home.replace(/"/g, "&quot;") + '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Home</a>';
+    document.body.insertBefore(bar, document.body.firstChild);
+  }
+  if (document.body) add(); else document.addEventListener("DOMContentLoaded", add);
+})();
