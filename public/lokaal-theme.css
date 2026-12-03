@@ -246,3 +246,10 @@ details{background:var(--lk-dk2)!important;border:1px solid var(--lk-dkline)!imp
 #tradeRows .row em{background:var(--lk-lime)!important;color:var(--lk-dk)!important}
 #tradeRows .row:active{border-color:var(--lk-lime)!important}
 #tradeRows .empty{color:var(--lk-dkmuted)!important}
+
+/* Biz Cards popup: readable trade, phone and Close button on the dark sheet */
+.sheet .tr{color:var(--lk-lime)!important}
+.sheet .meta{color:#e8eae6!important;font-size:16px!important}
+.sheet .meta a{color:#fff!important}
+.sheet .big{border-color:var(--lk-dkline)!important}
+.sheet .close{border:1px solid var(--lk-dkline)!important;color:#fff!important;background:var(--lk-dk2)!important}
