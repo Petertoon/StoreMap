@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Restaurants — Lokaal</title>
+<style>
+  /* Restaurants page: white Lokaal layout + the dark menu's charcoal, lime and gold */
+  :root{--bg:#f7f6f2;--soft:#f1efe9;--line:#e8e5de;--green:#1f3d2b;--green2:#2d5a3d;--text:#1c2a20;--muted:#6b6f68;
+        --dk:#1a1d22;--dk2:#23272e;--dkline:#2c3038;--lime:#8bc34a;--gold:#c9a64a;--dkmuted:#aab0a8;--shadow:0 2px 14px rgba(20,35,25,.08)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg)}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--text);min-height:100vh;overflow-x:hidden}
+  .wrap{padding:12px 12px 28px;max-width:640px;margin:0 auto}
+  button{font:inherit;cursor:pointer}
+  img{display:block}
+  .hide{display:none!important}
+
+  .banner{display:flex;align-items:center;gap:12px;padding:16px;border-radius:22px;background:var(--dk);color:#fff;box-shadow:var(--shadow)}
+  .banner svg{color:var(--lime);flex:0 0 auto}
+  .banner h1{margin:0;font-size:23px;line-height:1.1}
+  .banner small{display:block;font-size:13px;color:var(--dkmuted);margin-top:3px}
+
+  .area{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .pick{position:relative;display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:18px;padding:10px 12px;min-width:0}
+  .pick svg{flex:0 0 auto;color:var(--green)}
+  .pick .t{min-width:0;flex:1}
+  .pick small{display:block;color:var(--muted);font-size:12px}
+  .pick b{display:block;color:var(--green);font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pick select{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
+  .mapbar{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;background:var(--green);color:#fff;border-radius:18px;padding:12px;font-weight:800;font-size:18px;text-decoration:none;box-shadow:var(--shadow)}
+
+  .ad{position:relative;display:block;margin-top:12px;border-radius:22px;overflow:hidden;box-shadow:var(--shadow);aspect-ratio:12/6.5;background:var(--soft)}
+  .ad img{width:100%;height:100%;object-fit:cover}
+  .ad .tag{position:absolute;top:10px;right:10px;background:#000a;color:#fff;font-size:11px;font-weight:800;padding:4px 8px;border-radius:6px}
+  .ad .dots{position:absolute;bottom:8px;right:12px;display:flex;gap:5px}.ad .dots i{width:6px;height:6px;border-radius:50%;background:#fff8}.ad .dots i.on{background:#fff}
+  .house{display:block;margin-top:12px;border-radius:22px;padding:18px 16px;text-align:center;background:#fbf3e2;border:1px solid var(--line);text-decoration:none;box-shadow:var(--shadow)}
+  .house b{display:block;color:#7a2318;font-size:18px}.house span{display:block;color:var(--muted);font-size:13px;margin-top:5px}
+
+  .chips{display:flex;gap:8px;margin-top:12px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;border:1px solid var(--line);background:#fff;color:var(--green);white-space:nowrap}
+  .chip.on{background:var(--dk);border:1.5px solid var(--lime);color:var(--lime)}
+
+  .panel{margin-top:12px;background:var(--dk);border-radius:22px;overflow:hidden;box-shadow:var(--shadow);color:#fff}
+  .panel h2{margin:0;padding:14px 16px 10px;font-size:13px;letter-spacing:2px;color:var(--gold);font-weight:800}
+  .row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--dkline);padding:10px 14px;color:#fff}
+  .row .ph{flex:0 0 96px;height:72px;border-radius:12px;overflow:hidden;background:var(--dk2);position:relative}
+  .row .ph img{width:100%;height:100%;object-fit:cover}
+  .row .ph .ft{position:absolute;top:0;left:0;right:0;background:#8bc34ae6;color:#1a1d22;font-size:10px;font-weight:800;text-align:center;padding:2px}
+  .row .t{flex:1;min-width:0}
+  .row b{display:block;font-size:16px;line-height:1.2}
+  .row .cu{color:var(--dkmuted);font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .c{color:var(--dkmuted);font-size:12px;margin-top:2px}
+  .st{display:inline-block;font-size:12px;font-weight:700;margin-top:3px}
+  .st.open{color:var(--lime)}.st.soon{color:#e0b04a}.st.closed{color:#e07a6a}.st.manual{color:var(--gold)}
+  .go{flex:0 0 auto;color:var(--lime);font-weight:800;font-size:14px}
+  .none{padding:18px;text-align:center;color:var(--dkmuted);border-top:1px solid var(--dkline)}
+  .addbtn{display:block;margin:12px 14px 14px;text-align:center;text-decoration:none;border:1px solid var(--lime);color:var(--lime);border-radius:14px;padding:11px;font-weight:800}
+
+  /* popup (dark, like the menu) */
+  .pop{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;justify-content:center;z-index:60}
+  .pop.open{display:flex}
+  .sheet{background:var(--dk);color:#fff;width:100%;max-width:640px;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0}
+  .gal{position:relative;background:#111}
+  .gal .strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}
+  .gal img{flex:0 0 100%;width:100%;aspect-ratio:16/10;object-fit:cover;scroll-snap-align:center}
+  .xb{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:20px}
+  .info{padding:14px 16px 20px}
+  .info h3{margin:0;font-size:22px}
+  .info .cu{color:var(--dkmuted);margin-top:3px}
+  .info .line{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:15px;color:#e8eae6}
+  .info .line svg{flex:0 0 auto;color:var(--lime);margin-top:2px}
+  .info p{color:#d7dad5;line-height:1.45;margin:12px 0 0}
+  .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+  .act{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:14px;padding:13px 8px;font-weight:800;font-size:15px;text-decoration:none;background:var(--dk2);color:#fff;border:1px solid var(--dkline)}
+  .act.main{background:var(--lime);color:#1a1d22;border-color:var(--lime);grid-column:1/-1;font-size:17px}
+  .act.off{opacity:.45;pointer-events:none}
+  .loading{text-align:center;padding:40px 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner">
+    <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3v8a3 3 0 0 0 3 3v7M7 3v7M10 3v8a3 3 0 0 1-3 3M17 21V3c-2.5 1.5-3.5 5-3.5 9h3.5"/></svg>
+    <div><h1>Restaurants</h1><small>Eat local • Menus • Order ahead</small></div>
+  </div>
+  <div class="area">
+    <label class="pick"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
+      <span class="t"><small>Region</small><b id="regionLbl">All Regions</b></span><select id="regionSel"></select></label>
+    <label class="pick"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V8l6-4v17M10 21V4l8 4v13M2 21h20"/></svg>
+      <span class="t"><small>City</small><b id="cityLbl">All Cities</b></span><select id="citySel"></select></label>
+  </div>
+  <a class="mapbar hide" id="mapBar" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>View on Map</a>
+  <div id="adBox"></div>
+  <div class="loading" id="loading">Loading restaurants…</div>
+  <div id="main" class="hide">
+    <div class="chips" id="chips"></div>
+    <div class="panel"><h2 id="listTitle">RESTAURANTS NEAR YOU</h2><div id="list"></div><a class="addbtn hide" id="addBtn" target="_blank" rel="noopener">＋ Add your restaurant free</a></div>
+  </div>
+</div>
+<div class="pop" id="pop"><div class="sheet" id="sheet"></div></div>
+<script>
+(function(){
+  var API="/api/restaurants", AREA_KEY="lokaalArea";
+  var D=null, region="", city="", filter="all", adIdx=0, adTimer=null;
+  function $(id){return document.getElementById(id);}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function norm(s){return String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");}
+  function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||"null");localStorage.setItem(k,JSON.stringify(v));}catch(e){return null;}}
+  // ---- HOURS ----
+  // Reads text like "Mon-Fri 7am-9pm, Sat 8am-2pm, Sun closed" and works out open/closed now (Central time).
+  var HOURS_TZ = "America/Chicago";
+  const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const DAY_LOOKUP = { mon: 0, monday: 0, tue: 1, tues: 1, tuesday: 1, wed: 2, weds: 2, wednesday: 2,
+    thu: 3, thur: 3, thurs: 3, thursday: 3, fri: 4, friday: 4, sat: 5, saturday: 5, sun: 6, sunday: 6 };
+
+  function parseClock(text, fallbackSfx) {
+    const s = String(text).trim().toLowerCase();
+    if (s === "noon") return { min: 720, sfx: "p", explicit: true };
+    if (s === "midnight") return { min: 0, sfx: "a", explicit: true };
+    const m = s.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm|a|p)?$/);
+    if (!m) return null;
+    let hr = parseInt(m[1], 10);
+    const mi = parseInt(m[2] || "0", 10);
+    const explicit = !!m[3];
+    const sfx = m[3] ? m[3][0] : fallbackSfx;
+    if (sfx === "p" && hr < 12) hr += 12;
+    if (sfx === "a" && hr === 12) hr = 0;
+    return { min: hr * 60 + mi, sfx, explicit, hr12: parseInt(m[1], 10), mi };
+  }
+
+  function parseRange(text) {
+    const m = String(text).trim().match(/^(.+?)\s*(?:-|–|—|\bto\b)\s*(.+)$/i);
+    if (!m) return null;
+    const end = parseClock(m[2], null);
+    if (!end) return null;
+    let start = parseClock(m[1], end.sfx);
+    if (!start) return null;
+    if (!start.explicit && end.sfx && start.min > end.min) {
+      start = parseClock(m[1], end.sfx === "p" ? "a" : "p"); // only if the start would land after the end
+    }
+    let endMin = end.min;
+    if (endMin <= start.min) endMin += 1440; // closes after midnight
+    return [start.min, endMin];
+  }
+
+  function resolveDays(token) {
+    const t = token.toLowerCase().replace(/\s+/g, " ").trim();
+    if (t === "daily" || t === "everyday" || t === "every day") return [0, 1, 2, 3, 4, 5, 6];
+    const parts = t.split(/\s*[-–—]\s*/);
+    if (parts.length === 1) return t in DAY_LOOKUP ? [DAY_LOOKUP[t]] : null;
+    if (parts.length === 2 && parts[0] in DAY_LOOKUP && parts[1] in DAY_LOOKUP) {
+      const out = []; let i = DAY_LOOKUP[parts[0]]; const last = DAY_LOOKUP[parts[1]];
+      for (let n = 0; n < 7; n++) { out.push(i); if (i === last) break; i = (i + 1) % 7; }
+      return out;
+    }
+    return null;
+  }
+
+  function parseHours(text) {
+    if (!text || typeof text !== "string" || !text.trim()) return null;
+    const t = text.trim();
+    const week = [[], [], [], [], [], [], []];
+    if (/^(24\s*(hours|hrs|\/7)|open\s*24|always open)/i.test(t)) { week.forEach((d) => d.push([0, 1440])); week.allDay = true; return week; }
+    let lastDays = null, parsedAny = false;
+    for (const seg of t.split(/[;,\n]+/).map((s) => s.trim()).filter(Boolean)) {
+      let days = null, rest = seg;
+      const m = seg.match(/^([a-z]+(?:\s*[-–—]\s*[a-z]+)?)\s*:?\s*(.*)$/i);
+      if (m && resolveDays(m[1])) { days = resolveDays(m[1]); rest = m[2]; lastDays = days; }
+      else days = lastDays || [0, 1, 2, 3, 4, 5, 6]; // no days written means every day
+      lastDays = days;
+      if (/closed/i.test(rest) && !/\d/.test(rest)) { days.forEach((d) => (week[d] = [])); parsedAny = true; continue; }
+      for (const part of rest.split(/\s*(?:&|\/|\band\b)\s*/i)) {
+        const r = parseRange(part);
+        if (r) { days.forEach((d) => week[d].push(r)); parsedAny = true; }
+      }
+    }
+    return parsedAny ? week : null;
+  }
+
+  function nowCentral(date) {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: HOURS_TZ, weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false })
+      .formatToParts(date || new Date());
+    const o = {}; parts.forEach((p) => (o[p.type] = p.value));
+    let hr = parseInt(o.hour, 10); if (hr === 24) hr = 0;
+    return { day: DAY_LABELS.indexOf(o.weekday), min: hr * 60 + parseInt(o.minute, 10) };
+  }
+
+  function fmtTime(total) {
+    const m = total % 1440, hr = Math.floor(m / 60), mi = m % 60;
+    return (hr % 12 || 12) + (mi ? ":" + String(mi).padStart(2, "0") : "") + " " + (hr < 12 ? "AM" : "PM");
+  }
+
+  function hoursStatus(week, date) {
+    if (week.allDay) return { state: "open", pill: "Open", detail: "Open 24 hours" };
+    const { day, min } = nowCentral(date);
+    for (const [s, e] of week[day]) if (min >= s && min < e) return openResult(e - min, e);
+    for (const [s, e] of week[(day + 6) % 7]) if (e > 1440 && min < e - 1440) return openResult(e - 1440 - min, e);
+    for (let d = 0; d <= 7; d++) {
+      const starts = week[(day + d) % 7].map((r) => r[0]).filter((s) => d > 0 || s > min).sort((a, b) => a - b);
+      if (starts.length) {
+        const when = d === 0 ? "" : d === 1 ? "tomorrow " : DAY_LABELS[(day + d) % 7] + " ";
+        return { state: "closed", pill: "Closed", detail: "Opens " + when + fmtTime(starts[0]) };
+      }
+    }
+    return { state: "closed", pill: "Closed", detail: "" };
+  }
+  function openResult(minsLeft, endMin) {
+    return { state: minsLeft <= 60 ? "soon" : "open", pill: minsLeft <= 60 ? "Closing soon" : "Open", detail: "Closes " + fmtTime(endMin) };
+  }
+
+  // Typed text in "status" (e.g. "Pickup Paused") wins; plain "open"/"closed" is ignored when hours exist.
+  function computeStatus(r, date) {
+    const manual = String(r.status || "").trim();
+    if (r._hoursText !== r.hours) { r._week = parseHours(r.hours); r._hoursText = r.hours; }
+    if (manual && (!r._week || !/^(open|closed)$/i.test(manual))) return { state: "manual", pill: manual, detail: "" };
+    if (r._week) return hoursStatus(r._week, date);
+    return { state: "none", pill: "", detail: "" };
+  }
+  // ---- END HOURS ----
+
+  // ---------- area ----------
+  function cities(){
+    var set={};
+    D.items.forEach(function(it){ if(it.city&&(!region||it.region===region)) set[it.city]=1; });
+    if(region&&D.regions[region]) D.regions[region].forEach(function(c){set[c]=set[c]||0;});
+    return Object.keys(set).filter(function(c){return set[c];}).sort();
+  }
+  function inArea(it){ return (!region||it.region===region)&&(!city||norm(it.city)===norm(city)); }
+  function fillPickers(){
+    var regs=Object.keys(D.regions||{});
+    $("regionSel").innerHTML='<option value="">All Regions</option>'+regs.map(function(r){return '<option'+(r===region?' selected':'')+'>'+esc(r)+'</option>';}).join("");
+    var cs=cities(); if(city&&cs.indexOf(city)<0) city="";
+    $("citySel").innerHTML='<option value="">All Cities</option>'+cs.map(function(c){return '<option'+(c===city?' selected':'')+'>'+esc(c)+'</option>';}).join("");
+    $("regionLbl").textContent=region?region.replace(/ rgn$/i," Region"):"All Regions";
+    $("cityLbl").textContent=city||"All Cities";
+  }
+  $("regionSel").onchange=function(){region=this.value;city="";store(AREA_KEY,{region:region,city:city});fillPickers();render();};
+  $("citySel").onchange=function(){city=this.value;store(AREA_KEY,{region:region,city:city});fillPickers();render();};
+
+  // ---------- ads ----------
+  function renderAd(){
+    var box=$("adBox"), ads=D.ads||[];
+    if(!ads.length){
+      var h=D.houseAd||{}; if(!h.title){box.innerHTML="";return;}
+      box.innerHTML='<'+(D.addLink?'a href="'+esc(D.addLink)+'" target="_blank" rel="noopener"':'div')+' class="house"><b>'+esc(h.title)+'</b><span>'+esc(h.text||"")+'</span></'+(D.addLink?'a':'div')+'>';
+      return;
+    }
+    var a=ads[adIdx%ads.length];
+    box.innerHTML='<'+(a.link?'a href="'+esc(a.link)+'" target="_blank" rel="noopener"':'div')+' class="ad"><img src="'+esc(a.image)+'" alt=""><span class="tag">AD</span>'+
+      (ads.length>1?'<span class="dots">'+ads.map(function(_,i){return '<i class="'+(i===adIdx%ads.length?'on':'')+'"></i>';}).join("")+'</span>':'')+'</'+(a.link?'a':'div')+'>';
+    if(ads.length>1&&!adTimer) adTimer=setInterval(function(){adIdx++;renderAd();},6000);
+  }
+
+  // ---------- list ----------
+  function st(it){ return computeStatus(it); }
+  function renderChips(){
+    var area=D.items.filter(inArea), cu={};
+    area.forEach(function(it){ String(it.cuisine||"").split(/[,•\/]+/).map(function(x){return x.trim();}).filter(Boolean).forEach(function(c){cu[c]=(cu[c]||0)+1;}); });
+    var list=[["all","All"],["open","Open now"]];
+    if(area.some(function(it){return it.pickupUrl;})) list.push(["pickup","Order pickup"]);
+    Object.keys(cu).sort(function(a,b){return cu[b]-cu[a];}).slice(0,8).forEach(function(c){list.push(["c:"+c,c]);});
+    if(!list.some(function(x){return x[0]===filter;})) filter="all";
+    $("chips").innerHTML=list.map(function(x){return '<button class="chip'+(x[0]===filter?' on':'')+'" data-f="'+esc(x[0])+'">'+esc(x[1])+'</button>';}).join("");
+  }
+  function passes(it){
+    if(filter==="all") return true;
+    if(filter==="open"){ var s=st(it).state; return s==="open"||s==="soon"; }
+    if(filter==="pickup") return !!it.pickupUrl;
+    if(filter.indexOf("c:")===0) return norm(it.cuisine).indexOf(norm(filter.slice(2)))>=0;
+    return true;
+  }
+  function statusHtml(it){
+    var s=st(it); if(!s.pill) return "";
+    return '<span class="st '+s.state+'">● '+esc(s.pill)+(s.detail?' · '+esc(s.detail):'')+'</span>';
+  }
+  function renderList(){
+    var list=D.items.filter(inArea).filter(passes);
+    $("listTitle").textContent=(city?"RESTAURANTS IN "+city:"RESTAURANTS NEAR YOU").toUpperCase();
+    $("list").innerHTML=list.length?list.map(function(it){
+      return '<button class="row" data-id="'+esc(it.id)+'"><div class="ph">'+(it.image?'<img loading="lazy" src="'+esc(it.image)+'" alt="">':'')+(it.featured?'<span class="ft">FEATURED</span>':'')+'</div>'+
+        '<div class="t"><b>'+esc(it.title)+'</b>'+(it.cuisine?'<div class="cu">'+esc(it.cuisine)+'</div>':'')+(it.city?'<div class="c">'+esc(it.city)+', TX</div>':'')+statusHtml(it)+'</div>'+
+        '<span class="go">Menu ›</span></button>';
+    }).join(""):'<div class="none">No restaurants here yet'+(filter!=="all"?' for this filter':'')+'.</div>';
+  }
+  function render(){ renderChips(); renderList(); }
+
+  // ---------- popup ----------
+  function openItem(id){
+    var it=D.items.filter(function(x){return x.id===id;})[0]; if(!it) return;
+    var tel=(it.phone||"").replace(/[^\d+]/g,"");
+    var dir=it.lat!=null?"https://maps.google.com/?q="+it.lat+","+it.lng:(it.address?"https://maps.google.com/?q="+encodeURIComponent(it.address):"");
+    var s=st(it), g=it.photos&&it.photos.length?it.photos:(it.image?[it.image]:[]);
+    var pickupOff=s.state==="closed"||/paus|busy/i.test(it.status||"");
+    $("sheet").innerHTML=(g.length?'<div class="gal"><div class="strip">'+g.map(function(x){return '<img src="'+esc(x)+'" alt="">';}).join("")+'</div><button class="xb" data-close>×</button></div>':'<div style="position:relative;height:50px"><button class="xb" data-close>×</button></div>')+
+      '<div class="info"><h3>'+esc(it.title)+'</h3>'+(it.cuisine?'<div class="cu">'+esc(it.cuisine)+(it.rating?' · ★ '+esc(it.rating):'')+'</div>':'')+
+      (s.pill?'<div style="margin-top:6px">'+statusHtml(it)+'</div>':'')+
+      (it.hours?'<div class="line"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>'+esc(it.hours)+'</span></div>':'')+
+      (it.address?'<div class="line"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg><span>'+esc(it.address)+'</span></div>':'')+
+      (it.desc?'<p>'+esc(it.desc)+'</p>':'')+
+      '<div class="acts">'+
+        (it.menuUrl?'<a class="act main" href="'+esc(it.menuUrl)+'">View Menu ›</a>':'')+
+        (it.pickupUrl?'<a class="act'+(pickupOff?' off':'')+'" href="'+esc(it.pickupUrl)+'">'+(pickupOff?'Pickup closed':'Order pickup')+'</a>':'')+
+        (tel?'<a class="act" href="tel:'+tel+'">☎ Call</a>':'')+
+        (dir?'<a class="act" target="_blank" rel="noopener" href="'+dir+'">Directions</a>':'')+
+        (it.website?'<a class="act" target="_blank" rel="noopener" href="'+esc(it.website)+'">Website</a>':'')+
+      '</div></div>';
+    var acts=$("sheet").querySelectorAll(".act:not(.main)"); if(acts.length%2) acts[acts.length-1].style.gridColumn="1/-1";
+    $("pop").classList.add("open");
+  }
+  document.addEventListener("click",function(e){
+    var t=e.target.closest("[data-id],[data-f],[data-close]");
+    if(!t){ if(e.target.id==="pop") $("pop").classList.remove("open"); return; }
+    if(t.hasAttribute("data-close")) return $("pop").classList.remove("open");
+    if(t.hasAttribute("data-f")){ filter=t.getAttribute("data-f"); render(); return; }
+    if(t.hasAttribute("data-id")) openItem(t.getAttribute("data-id"));
+  });
+
+  // ---------- start ----------
+  var saved=store(AREA_KEY); if(saved){region=saved.region||"";city=saved.city||"";}
+  fetch(API).then(function(r){return r.json();}).then(function(data){
+    if(data.error) throw new Error(data.error);
+    D=data;
+    if(region&&!D.regions[region]) region="";
+    if(D.mapLink){ $("mapBar").href=D.mapLink; $("mapBar").classList.remove("hide"); }
+    if(D.addLink){ $("addBtn").href=D.addLink; $("addBtn").classList.remove("hide"); }
+    $("loading").classList.add("hide"); $("main").classList.remove("hide");
+    fillPickers(); renderAd(); render();
+    setInterval(renderList,60000); // keep open/closed current
+  }).catch(function(e){ $("loading").textContent="Couldn't load restaurants. "+e.message; });
+})();
+</script>
+</body>
+</html>
