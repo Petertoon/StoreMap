@@ -264,6 +264,12 @@
     }).catch(function(){});
   }
 
+  // remember the home page (with the search) so other pages can show a "‹ Home" button back to it
+  document.addEventListener("click",function(e){
+    var a=e.target.closest&&e.target.closest("a[href^='/']"); if(!a) return;
+    try{sessionStorage.setItem("lokaalHome",location.pathname+location.search);}catch(x){}
+  },true);
+
   // ---------- start ----------
   var saved=store(AREA_KEY); if(saved){region=saved.region||"";city=saved.city||"";}
   fillPickers();
