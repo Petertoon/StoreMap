@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Apps & Tools — Lokaal</title>
+<style>
+  /* Apps & Tools: white Lokaal layout + the charcoal, lime and gold of the Restaurants page */
+  :root{--bg:#f7f6f2;--soft:#f1efe9;--line:#e8e5de;--green:#1f3d2b;--text:#1c2a20;--muted:#6b6f68;
+        --dk:#1a1d22;--dk2:#23272e;--dkline:#2c3038;--lime:#8bc34a;--gold:#c9a64a;--dkmuted:#aab0a8;--shadow:0 2px 14px rgba(20,35,25,.08)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg)}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--text);min-height:100vh;overflow-x:hidden}
+  .wrap{padding:12px 12px 28px;max-width:640px;margin:0 auto}
+  a{color:inherit}
+
+  .banner{display:flex;align-items:center;gap:12px;padding:16px;border-radius:22px;background:var(--dk);color:#fff;box-shadow:var(--shadow)}
+  .banner svg{color:var(--lime);flex:0 0 auto}
+  .banner h1{margin:0;font-size:23px;line-height:1.1}
+  .banner small{display:block;font-size:13px;color:var(--dkmuted);margin-top:3px}
+
+  /* log in list (dark) */
+  .panel{margin-top:12px;background:var(--dk);border-radius:22px;overflow:hidden;box-shadow:var(--shadow);color:#fff}
+  .panel h2{margin:0;padding:14px 16px 10px;font-size:13px;letter-spacing:2px;color:var(--gold);font-weight:800;text-transform:uppercase}
+  .row{display:flex;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--dkline);text-decoration:none;color:#fff}
+  .row .ic{flex:0 0 48px;height:48px;border-radius:14px;background:var(--dk2);display:flex;align-items:center;justify-content:center}
+  .row .t{flex:1;min-width:0}
+  .row b{display:block;font-size:16px}
+  .row span.s{display:block;color:var(--dkmuted);font-size:13px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .go{flex:0 0 auto;color:var(--lime);font-weight:800;font-size:14px}
+  .row.off .go{color:var(--dkmuted);font-weight:600;font-size:12px}
+
+  /* solutions (white cards) */
+  .sec{display:flex;align-items:baseline;justify-content:space-between;margin:22px 4px 0}
+  .sec h2{margin:0;font-size:20px;color:var(--green)}
+  .note{color:var(--muted);font-size:13px;margin:4px 4px 0}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+  .card{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden;text-decoration:none;color:inherit}
+  .card .art{position:relative;height:110px;background:var(--dk);display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .card .art::before{content:"";position:absolute;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(139,195,74,.18),rgba(139,195,74,0) 70%)}
+  .card .art::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,var(--lime),var(--gold))}
+  .card .art svg{position:relative}
+  .card .body{padding:10px 12px 12px;display:flex;flex-direction:column;flex:1}
+  .card b{font-size:16px;color:var(--green);line-height:1.15}
+  .card .s{color:var(--muted);font-size:13px;margin-top:3px;flex:1}
+  .card .price{color:var(--text);font-weight:800;font-size:14px;margin-top:6px}
+  .card .cta{margin-top:8px;text-align:center;border-radius:12px;padding:8px;font-weight:800;font-size:14px;background:var(--dk);color:#fff}
+  .card .cta i{font-style:normal;color:var(--gold)}
+  .card.soon .cta{background:var(--soft);color:var(--muted)}
+  .card.wide{grid-column:1/-1;flex-direction:row}
+  .card.wide .art{flex:0 0 42%;height:auto;min-height:130px}
+  .loading{text-align:center;padding:40px 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner">
+    <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M17.25 13.5v7.5M13.5 17.25H21"/></svg>
+    <div><h1 id="title">Apps & Tools</h1><small id="subtitle"></small></div>
+  </div>
+  <div class="loading" id="loading">Loading…</div>
+  <div id="main" style="display:none">
+    <div class="panel"><h2 id="loginTitle">Log in</h2><div id="logins"></div></div>
+    <div class="sec"><h2 id="solTitle">Lokaalapp Solutions</h2></div>
+    <div class="note" id="solNote"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+<script>
+(function(){
+  function $(id){return document.getElementById(id);}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+
+  // Drawn icons in the Lokaal style (lime lines, gold details). viewBox 48x48.
+  var L="#8bc34a", G="#c9a64a";
+  function svg(size, body){ return '<svg viewBox="0 0 48 48" width="'+size+'" height="'+size+'" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+body+'</svg>'; }
+  var ICONS={
+    church:'<path stroke="'+L+'" d="M24 4v7M20.5 7.5h7"/><path stroke="'+L+'" d="M12 24 24 13l12 11M15 22v20h18V22"/><path stroke="'+G+'" d="M21 42v-7a3 3 0 0 1 6 0v7"/><path stroke="'+G+'" d="M40 18v8M44 20v4M8 18v8M4 20v4"/>',
+    contractor:'<path stroke="'+L+'" d="M5 24 24 8l19 16M10 20v21h28V20"/><path stroke="'+G+'" d="M17 35l10-10M24 22l6 6M22 24l4-4 6 6-4 4"/>',
+    multipos:'<rect stroke="'+L+'" x="7" y="7" width="34" height="23" rx="3"/><path stroke="'+L+'" d="M18 38h12M24 30v8"/><path stroke="'+G+'" d="M13 13h8v6h-8zM27 13h8v6h-8zM13 22h8M27 22h8"/>',
+    papa:'<rect stroke="'+L+'" x="11" y="8" width="26" height="34" rx="3"/><path stroke="'+L+'" d="M19 5h10v6H19z"/><path stroke="'+G+'" d="M17 19h14M17 25h14M17 31h7"/><path stroke="'+G+'" d="M28 33l2 2 4-5"/>',
+    mama:'<path stroke="'+L+'" d="M9 10h6v6H9zM9 22h6v6H9zM9 34h6v6H9z"/><path stroke="'+L+'" d="M21 13h18M21 25h13M21 37h9"/><path stroke="'+G+'" d="M38 31c-2-3-6-1-4 3l4 4 4-4c2-4-2-6-4-3z"/>',
+    sds:'<path stroke="'+L+'" d="M4 8h6l5 21h21l4-15H12"/><circle stroke="'+L+'" cx="18" cy="37" r="3"/><circle stroke="'+L+'" cx="33" cy="37" r="3"/><path stroke="'+G+'" d="M20 19h14M22 24h10"/>',
+    kds:'<rect stroke="'+L+'" x="5" y="9" width="38" height="24" rx="3"/><path stroke="'+L+'" d="M18 41h12M24 33v8"/><path stroke="'+G+'" d="M10 14h8v14h-8zM20 14h8v14h-8zM30 14h8v14h-8z"/>',
+    bible:'<path stroke="'+L+'" d="M8 10c5-2 11-2 16 2 5-4 11-4 16-2v28c-5-2-11-2-16 2-5-4-11-4-16-2z"/><path stroke="'+L+'" d="M24 12v28"/><path stroke="'+G+'" d="M15 16v8M12 19h6M30 18h5M30 23h5M30 28h4"/>',
+    farmgame:'<rect stroke="'+L+'" x="5" y="15" width="38" height="20" rx="10"/><path stroke="'+L+'" d="M14 21v8M10 25h8"/><circle stroke="'+G+'" cx="31" cy="23" r="1.5"/><circle stroke="'+G+'" cx="35" cy="27" r="1.5"/><path stroke="'+G+'" d="M20 15l4-6 4 6"/>',
+    farm:'<path stroke="'+L+'" d="M7 42V20L24 8l17 12v22z"/><path stroke="'+G+'" d="M17 42V29h14v13M17 29l14 13M31 29 17 42M20 20h8"/>'
+  };
+  function icon(k,size){ return svg(size, ICONS[k]||ICONS.multipos); }
+
+  fetch("/api/apps").then(function(r){return r.json();}).then(function(D){
+    if(D.error) throw new Error(D.error);
+    $("title").textContent=D.title||"Apps & Tools";
+    $("subtitle").textContent=D.subtitle||"";
+    $("loginTitle").textContent=D.loginTitle||"Log in";
+    $("solTitle").textContent=D.solutionsTitle||"Lokaalapp Solutions";
+    $("solNote").textContent=D.solutionsNote||"";
+    var apps=D.apps||[];
+    $("logins").innerHTML=apps.map(function(a){
+      var on=!!a.loginUrl;
+      return '<'+(on?'a href="'+esc(a.loginUrl)+'" target="_blank" rel="noopener"':'div')+' class="row'+(on?'':' off')+'"><span class="ic">'+icon(a.icon,30)+'</span>'+
+        '<span class="t"><b>'+esc(a.name)+'</b><span class="s">'+esc(a.tagline||"")+'</span></span><span class="go">'+(on?'Log in ›':'Coming soon')+'</span></'+(on?'a':'div')+'>';
+    }).join("");
+    $("grid").innerHTML=apps.map(function(a){
+      var on=!!a.infoUrl;
+      return '<'+(on?'a href="'+esc(a.infoUrl)+'" target="_blank" rel="noopener"':'div')+' class="card'+(a.wide?' wide':'')+(on?'':' soon')+'">'+
+        '<div class="art">'+icon(a.icon,a.wide?76:64)+'</div><div class="body"><b>'+esc(a.name)+'</b><span class="s">'+esc(a.tagline||"")+'</span>'+
+        (a.price?'<span class="price">'+esc(a.price)+'</span>':'')+
+        '<span class="cta">'+(on?'<i>★</i> Learn more':'Coming soon')+'</span></div></'+(on?'a':'div')+'>';
+    }).join("");
+    $("loading").style.display="none"; $("main").style.display="block";
+  }).catch(function(e){ $("loading").textContent="Couldn't load apps. "+e.message; });
+})();
+</script>
+</body>
+</html>
