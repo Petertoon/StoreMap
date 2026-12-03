@@ -78,6 +78,7 @@
   .act.off{opacity:.45;pointer-events:none}
   .loading{text-align:center;padding:40px 0;color:var(--muted)}
 </style>
+<script src="/lokaal-house.js" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -327,6 +328,7 @@
     if(D.addLink){ $("addBtn").href=D.addLink; $("addBtn").classList.remove("hide"); }
     $("loading").classList.add("hide"); $("main").classList.remove("hide");
     fillPickers(); renderAd(); render();
+    var want=new URLSearchParams(location.search).get("item"); if(want) openItem(want); // link from the home page search
     setInterval(renderList,60000); // keep open/closed current
   }).catch(function(e){ $("loading").textContent="Couldn't load restaurants. "+e.message; });
 })();
