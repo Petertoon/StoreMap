@@ -1,0 +1,21 @@
+{
+  "extraSites": [
+    { "domain": "lokaalr1.com", "siteIdEnv": "WIX_SITE_ID_R1" }
+  ],
+  "sources": [
+    { "domain": "lokaalr1.com", "collectionName": "R1map", "fields": {} }
+  ],
+  "listingsCollectionName": "Biz Listings",
+  "adPage": "Restaurants",
+  "mapLink": "https://r1map.onrender.com",
+  "addLink": "",
+  "houseAd": {
+    "title": "Display your restaurant menu free",
+    "text": "QR code at the table or drive-through, and on the Lokaal app"
+  },
+  "timeZone": "America/Chicago",
+  "regions": {
+    "432 Midland rgn": ["Midland", "Odessa", "Andrews", "Seminole", "Wink", "Big Spring", "Monahans", "Kermit", "Stanton", "Lamesa", "Gardendale", "Pecos", "Crane", "McCamey", "Fort Stockton"],
+    "806 Lubbock rgn": ["Lubbock", "Levelland", "Brownfield", "Plainview", "Slaton", "Wolfforth", "Shallowater", "Idalou", "Post", "Tahoka", "Littlefield", "Abernathy", "Lorenzo", "Ralls"]
+  }
+}
