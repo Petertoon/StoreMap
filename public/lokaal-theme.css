@@ -232,3 +232,9 @@ details{background:var(--lk-dk2)!important;border:1px solid var(--lk-dkline)!imp
 .ad.house{background:var(--lk-soft)!important;color:var(--lk-green)!important}
 .ad.house small{color:var(--lk-muted)!important}
 .ad.house .pill{background:var(--lk-green)!important;color:#fff!important}
+
+/* Feature / Advertise button at the bottom of the dark lists: white with a gold star (option B) */
+.panel .featbtn,.box .featbtn{background:#fff!important;color:var(--lk-dk)!important;border:0!important}
+.panel .featbtn::first-letter,.box .featbtn::first-letter{color:var(--lk-gold)}
+/* Equipment "For Rent" tag: gold outline like Properties */
+.rentpill{background:transparent!important;border:1px solid var(--lk-gold);color:var(--lk-gold)!important}
