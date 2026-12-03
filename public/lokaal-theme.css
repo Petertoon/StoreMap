@@ -128,3 +128,107 @@ div.brand,.brand:not(h1){background:linear-gradient(90deg,rgba(31,61,43,1) 0%,rg
 .results-head{background:var(--lk-green)!important}
 .back,.map-view{background:#fff!important;border-color:var(--lk-line)!important}
 .prod-wait{color:var(--lk-green)!important}
+
+
+/* ===== "Bridge" look: white page + the restaurant menu's charcoal, lime and gold =====
+   Banners, list panels, listing rows and popups go charcoal; pickers, ads and map button stay as before. */
+:root{--lk-dk:#1a1d22;--lk-dk2:#23272e;--lk-dkline:#2c3038;--lk-lime:#8bc34a;--lk-gold:#c9a64a;--lk-dkmuted:#aab0a8}
+
+/* banners / title bars */
+.banner,h1.brand,.maptop{background:var(--lk-dk)!important;color:#fff!important}
+.banner svg,h1.brand svg{color:var(--lk-lime)!important}
+.banner small{color:var(--lk-dkmuted)!important;opacity:1!important}
+div.brand,.brand:not(h1){background:linear-gradient(90deg,rgba(26,29,34,1) 0%,rgba(26,29,34,.92) 45%,rgba(26,29,34,.35) 75%,rgba(26,29,34,.1) 100%),url('hdr-tools.jpg') right center / auto 100% no-repeat,var(--lk-dk)!important}
+.brand::after{background:linear-gradient(90deg,rgba(139,195,74,0),var(--lk-lime) 30%,var(--lk-lime) 70%,rgba(139,195,74,0))!important}
+.maptop button{color:var(--lk-dk)!important}
+
+/* selected tile + chips */
+.tile.on{background:var(--lk-dk)!important;border:1.5px solid var(--lk-lime)!important;color:var(--lk-lime)!important}
+.chip.on{background:var(--lk-dk)!important;border-color:var(--lk-lime)!important;color:var(--lk-lime)!important}
+
+/* list panels + filter boxes go charcoal */
+.box,.panel{background:var(--lk-dk)!important;border:0!important;color:#fff!important}
+.box h2,.panel h2,.box.res h2,.box.vac h2,.box.com h2{background:var(--lk-dk)!important;color:var(--lk-gold)!important;font-size:15px!important;letter-spacing:1.5px;text-transform:uppercase;border-bottom:1px solid var(--lk-dkline)}
+.box h2 svg,.panel h2 svg{color:var(--lk-gold)!important}
+.box .x2{background:var(--lk-dk2)!important;color:#fff!important}
+.f label{color:#e8eae6!important}
+select.dd,input.dd{background:var(--lk-dk2)!important;border:1px solid var(--lk-dkline)!important;color:#fff!important}
+.box .chip{background:transparent!important;border-color:var(--lk-dkline)!important;color:#e8eae6!important}
+.box .chip.on{border-color:var(--lk-lime)!important;color:var(--lk-lime)!important}
+.searchbtn{background:var(--lk-lime)!important;color:var(--lk-dk)!important}
+.mapbtn{background:transparent!important;color:var(--lk-lime)!important;border:1px solid var(--lk-lime)!important}
+
+/* listing rows (inside panels and the results list) */
+.row{border-bottom:1px solid var(--lk-dkline)!important;color:#fff!important}
+.rrow{background:var(--lk-dk)!important;border:0!important;color:#fff!important}
+.row .t b,.rrow .t b,.panel .t b,.box .t b{color:#fff!important}
+.row .p,.rrow .p,.panel .p{color:var(--lk-lime)!important}
+.row .chev,.rrow .chev,.panel .chev,.row svg.chev{color:var(--lk-lime)!important}
+.row .c,.rrow .c,.row .s,.rrow .s,.row .s2,.rrow .s2,.panel .c,.panel .s{color:var(--lk-dkmuted)!important}
+.row .c svg,.rrow .c svg{color:var(--lk-lime)!important}
+.lp{background:transparent!important;border:1px solid var(--lk-lime);color:var(--lk-lime)!important}
+.lp.rent{background:transparent!important;border-color:var(--lk-gold);color:var(--lk-gold)!important}
+.feat{background:#8bc34ae6!important;color:var(--lk-dk)!important}
+.badge{background:#1a1d22d9!important}
+.none{color:var(--lk-dkmuted)!important}
+.found{color:var(--lk-muted)!important}
+
+/* sign-up buttons at the bottom of Latest Listings */
+.panel .addbtn,.box .addbtn{background:transparent!important;border:1px solid var(--lk-lime)!important;color:var(--lk-lime)!important}
+.panel .featbtn{background:var(--lk-lime)!important;color:var(--lk-dk)!important;border:0!important}
+.panel .listlbl{color:var(--lk-gold)!important}
+.panel .l3{background:var(--lk-dk2)!important}
+
+/* popups go dark like the menu */
+.sheet{background:var(--lk-dk)!important;color:#fff!important}
+.info h4{color:#fff!important}
+.info .pp{color:var(--lk-lime)!important}
+.info .sub,.info .c{color:var(--lk-dkmuted)!important}
+.info p,.specs{color:#d7dad5!important}
+.fact{background:var(--lk-dk2)!important;border:1px solid var(--lk-dkline)!important;color:#fff}
+.fact span{color:var(--lk-dkmuted)!important}
+details{background:var(--lk-dk2)!important;border:1px solid var(--lk-dkline)!important;color:#fff}
+.acts{border:1px solid var(--lk-dkline)!important}
+.act{background:var(--lk-dk2)!important;color:#fff!important;border-color:var(--lk-dkline)!important}
+.act.main{background:var(--lk-lime)!important;color:var(--lk-dk)!important}
+.seller{background:var(--lk-dk2)!important;color:var(--lk-gold)!important}
+.featbox{background:var(--lk-dk2)!important;border-color:var(--lk-dkline)!important;color:#fff}
+.featbox .code b{color:var(--lk-lime)!important}
+.featbox .cp{background:transparent!important;border-color:var(--lk-lime)!important;color:var(--lk-lime)!important}
+.featbox .go{background:var(--lk-lime)!important;color:var(--lk-dk)!important}
+.featbox small{color:var(--lk-dkmuted)!important}
+
+/* Exchange */
+.allbar{background:var(--lk-dk)!important}
+.allbar .go{background:var(--lk-lime)!important;color:var(--lk-dk)!important}
+.allbar svg{color:var(--lk-lime)!important}
+
+/* Stores */
+.count-bar{background:var(--lk-dk)!important}
+.count-bar h2{color:#fff!important}
+.count-bar .count{background:var(--lk-lime)!important;color:var(--lk-dk)!important}
+.home-list .rest,#rows .rest{background:var(--lk-dk)!important;border:0!important}
+.home-list .rest.open,#rows .rest.open{box-shadow:0 0 0 1.5px var(--lk-lime)!important}
+.name{color:#fff!important}
+.where,.where span{color:var(--lk-dkmuted)!important}
+.where svg{color:var(--lk-lime)!important}
+.rest-head .chev{color:var(--lk-lime)!important}
+.results-head{background:var(--lk-dk)!important}
+.btn-map,.mapbar{background:var(--lk-green)!important}
+
+/* Properties "List your property" buttons on the dark panel */
+.panel .l3{color:var(--lk-lime)!important;border-color:var(--lk-dkline)!important}
+
+/* Exchange listing rows */
+.row .meta{color:var(--lk-dkmuted)!important}
+.row .meta svg{color:var(--lk-lime)!important}
+.row .price{color:var(--lk-lime)!important}
+.row b{color:#fff}
+
+/* Biz Cards panel header */
+.panel-hd{background:var(--lk-dk)!important;border-bottom:1px solid var(--lk-dkline)}
+.panel-hd h2{background:none!important;color:var(--lk-gold)!important;font-size:15px!important;letter-spacing:1.5px;text-transform:uppercase}
+.panel-hd svg{stroke:var(--lk-gold)!important}
+.ad.house{background:var(--lk-soft)!important;color:var(--lk-green)!important}
+.ad.house small{color:var(--lk-muted)!important}
+.ad.house .pill{background:var(--lk-green)!important;color:#fff!important}
