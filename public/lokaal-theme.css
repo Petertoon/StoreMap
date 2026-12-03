@@ -1,0 +1,130 @@
+/* lokaal-theme.css — shared "white minimalist" look for the Lokaal app pages.
+   Loaded AFTER each page's own <style>, so it only changes colors, borders and shadows;
+   layout and behavior stay in the page. Change colors here once for every page that uses it. */
+
+:root{
+  --lk-bg:#f7f6f2;        /* page background (off-white) */
+  --lk-card:#ffffff;      /* cards */
+  --lk-soft:#f1efe9;      /* soft gray-beige buttons/fields */
+  --lk-line:#e8e5de;      /* hairline borders */
+  --lk-green:#1f3d2b;     /* main dark green */
+  --lk-green2:#2d5a3d;    /* lighter green */
+  --lk-text:#1c2a20;
+  --lk-muted:#6b6f68;
+  --lk-shadow:0 2px 14px rgba(20,35,25,.07);
+
+  /* remap the page's own color names onto the new palette */
+  --maroon:var(--lk-green); --maroon2:var(--lk-green2);
+  --green:var(--lk-green);  --g2:var(--lk-green2);
+  --cream:var(--lk-card);   --cream2:var(--lk-line); --tan:var(--lk-line);
+  --ink:var(--lk-text);     --muted:var(--lk-muted);
+  --gold:#a8802f;
+}
+
+html,body{background:var(--lk-bg)!important;color:var(--lk-text)}
+
+/* header banner */
+.banner{background:var(--lk-green)!important;border:0!important;border-radius:22px!important;box-shadow:var(--lk-shadow)!important;padding:16px 16px!important}
+.banner h1{letter-spacing:-.2px}
+
+/* region / city pickers + map bar */
+.pick{background:var(--lk-soft)!important;border:0!important;box-shadow:none!important;border-radius:18px!important;padding:10px 12px!important}
+.pick small{color:var(--lk-muted)!important}
+.pick b,.pick svg{color:var(--lk-green)!important}
+.mapbar{background:var(--lk-green)!important;color:#fff!important;border:0!important;box-shadow:var(--lk-shadow)!important;border-radius:18px!important}
+
+/* ads */
+.ad{border:0!important;border-radius:22px!important;box-shadow:var(--lk-shadow)!important}
+.ad.empty{background:var(--lk-soft)!important}
+.ad.empty b{color:var(--lk-green)!important}
+.ad .over{background:linear-gradient(90deg,#fff 72%,transparent)!important}
+
+/* section tiles */
+.tile{background:var(--lk-card)!important;border:1px solid var(--lk-line)!important;box-shadow:var(--lk-shadow)!important;border-radius:20px!important;color:var(--lk-green)!important}
+.tile.on{background:var(--lk-green)!important;color:#fff!important;border-color:var(--lk-green)!important}
+
+/* boxes / panels */
+.box,.panel{background:var(--lk-card)!important;border:1px solid var(--lk-line)!important;border-radius:22px!important;box-shadow:var(--lk-shadow)!important}
+.box h2,.panel h2,.box.res h2,.box.vac h2,.box.com h2{background:var(--lk-green)!important;font-size:19px}
+.box .x2{background:#ffffff26!important}
+.found,.none{color:var(--lk-muted)!important}
+
+/* filters */
+.chip{border:1px solid #d8d4cb!important;background:#fff!important}
+.chip.on{background:var(--lk-green)!important;border-color:var(--lk-green)!important;color:#fff!important}
+select.dd,input.dd{border:1px solid #dedad1!important;background:var(--lk-bg)!important}
+.searchbtn{background:var(--lk-green)!important}
+.mapbtn{background:#fff!important;color:var(--lk-green)!important;border:1px solid var(--lk-green)!important}
+
+/* listing rows */
+.rrow{background:var(--lk-card)!important;border:1px solid var(--lk-line)!important;box-shadow:var(--lk-shadow)!important}
+.row{border-bottom:1px solid #efece6!important}
+.t b{color:var(--lk-green)!important}
+.p,.chev{color:var(--lk-green)!important}
+.lp{background:var(--lk-green2)!important}
+.lp.rent{background:var(--gold)!important}
+.badge{background:#1f3d2bd9!important}
+.feat{background:#1f3d2be6!important}
+
+/* sign-up buttons */
+.addbtn{background:var(--lk-soft)!important;color:var(--lk-green)!important;border:0!important}
+.featbtn{background:var(--lk-green)!important;color:#fff!important}
+.l3{background:#fff!important;border-width:1px!important}
+.listlbl{color:var(--lk-muted)!important}
+
+/* popup */
+.sheet{background:#fff!important}
+.info h4,.info .pp{color:var(--lk-green)!important}
+.fact{background:var(--lk-bg)!important;border:1px solid var(--lk-line)!important}
+details{background:var(--lk-bg)!important;border:1px solid var(--lk-line)!important}
+.acts{border:1px solid var(--lk-line)!important}
+.act{background:#fff!important;border-color:var(--lk-line)!important}
+.act.main{background:var(--lk-green)!important;color:#fff!important}
+.seller{background:var(--lk-soft)!important}
+.featbox{border-color:var(--lk-line)!important;background:var(--lk-bg)!important}
+.featbox .code b{color:var(--lk-green)!important}
+.featbox .cp{border:1px solid var(--lk-line)!important;color:var(--lk-green)!important}
+.featbox .go{background:var(--lk-green)!important}
+.featbox.on{border-color:var(--gold)!important}
+
+/* map screen */
+.maptop{background:var(--lk-green)!important}
+.maptop button{color:var(--lk-green)!important}
+.backBtn{color:var(--lk-green)!important}
+
+/* sign-up buttons inside the Latest Listings panel get side padding */
+.panel .listlbl,.panel .list3,.panel>.addbtn{margin-left:12px;margin-right:12px}
+.panel>.addbtn:last-child,.panel .list3:last-child{margin-bottom:12px}
+
+/* page title bar (Vehicles, Exchange) as a green banner */
+h1.brand{background:var(--lk-green)!important;color:#fff!important;border-radius:22px;margin:12px 12px 0!important;box-shadow:var(--lk-shadow)}
+/* Exchange "All Exchange Items" bar keeps white text */
+.allbar .t b,.allbar b{color:#fff!important}
+.allbar .go{background:#fff!important;color:var(--lk-green)!important}
+
+/* ===== Biz Cards page ===== */
+.picker{background:var(--lk-soft)!important;border:0!important;box-shadow:none!important}
+.picker b,.picker svg,.picker .chev{color:var(--lk-green)!important}
+.ad.house{background:var(--lk-green)!important;border:0!important}
+.ad.house .pill{background:#fff!important;color:var(--lk-green)!important}
+
+/* ===== Stores page ===== */
+body:has(.screen){background:var(--lk-bg)!important}
+.screen.show{background:var(--lk-bg)!important;box-shadow:none!important}
+div.brand,.brand:not(h1){background:linear-gradient(90deg,rgba(31,61,43,1) 0%,rgba(31,61,43,.92) 45%,rgba(31,61,43,.35) 75%,rgba(31,61,43,.1) 100%),url('hdr-tools.jpg') right center / auto 100% no-repeat,var(--lk-green)!important;border-radius:22px}
+.brand::after{background:linear-gradient(90deg,rgba(124,179,66,0),#5f9a4a 30%,#5f9a4a 70%,rgba(124,179,66,0))!important}
+.brand i{font-family:inherit!important;font-style:italic}
+.btn-region,#city-btn{background:var(--lk-soft)!important;border:0!important;box-shadow:none!important;color:var(--lk-green)!important}
+.btn-region .ico,#city-btn .ico{color:var(--lk-green)!important}
+.btn-map{background:var(--lk-green)!important;border:0!important}
+.tile .lbl{color:var(--lk-green)!important}
+.tile .lbl svg.g{color:var(--lk-green)!important}
+.tile small,.pick-city{color:var(--gold)!important}
+.count-bar{background:var(--lk-green)!important;border:0!important;outline:0!important;box-shadow:var(--lk-shadow)!important}
+.count-bar .count{background:#fff!important;color:var(--lk-green)!important}
+.home-list .rest,#rows .rest{background:#fff!important;border:1px solid var(--lk-line)!important;box-shadow:var(--lk-shadow)!important}
+.home-list .rest.open,#rows .rest.open{border-color:var(--lk-green2)!important}
+.name,.where svg,.rest-head .chev{color:var(--lk-green)!important}
+.results-head{background:var(--lk-green)!important}
+.back,.map-view{background:#fff!important;border-color:var(--lk-line)!important}
+.prod-wait{color:var(--lk-green)!important}
