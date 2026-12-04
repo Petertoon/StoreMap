@@ -52,6 +52,17 @@ function getField(d, key, fallback) {
   return hit ? d[hit] : null;
 }
 
+// New sign-ups: hidden until their "Goes Live" time. "Active" ticked = show now; unticked (false) = hidden.
+function isLive(d) {
+  const a = getField(d, "active", /^(active|approved)$/i);
+  if (a === true) return true;
+  if (a === false) return false;
+  const g = getField(d, "goesLive", /^goes.?live$/i);
+  if (!g) return true;
+  const t = Date.parse(typeof g === "object" ? g.$date || g.date || "" : g);
+  return !isFinite(t) || t <= Date.now();
+}
+
 function cleanText(v) {
   if (v == null) return null;
   const t = (typeof v === "string" ? v : String(v)).replace(/\s+/g, " ").trim();
@@ -131,6 +142,7 @@ async function fetchSite(site) {
     const items = json.dataItems || [];
     for (const item of items) {
       const d = item.data;
+      if (!isLive(d)) continue;
       const lat = Number(d[f.lat]);
       const lng = Number(d[f.lng]);
       if (!isFinite(lat) || !isFinite(lng) || (lat === 0 && lng === 0)) continue;
