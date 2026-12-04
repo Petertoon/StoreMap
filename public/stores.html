@@ -395,7 +395,7 @@
     const DEFAULT_STATE = "TX"; // shown after the city (e.g. "Midland, TX") unless the address already has a state
     const ITEMS_PATH = "/all-products"; // the All Products page on each Wix site
     // Store-owner buttons on the category screen (paths on that category's Wix site; "" = shows "Coming soon")
-    const ADD_ITEM_PATH = "/add-item";            // the page where a store owner or employee adds an item
+    const ADD_ITEM_URL = "https://storemap-2g9i.onrender.com/add-item"; // the Add an Item tool (scan, photos, details) on this server
     const PLANS_PATH = "/pricing-plans/list";     // the plans page for more items
 
     // The three category tiles. "name" must match the store's category in the CMS.
@@ -520,7 +520,7 @@
         card.removeAttribute("href"); card.classList.add("off");
         $("products-text").textContent = "Coming soon.";
       }
-      ownerCard("card-additem", "additem-text", ADD_ITEM_PATH, "Put one of your products on this page");
+      ownerCard("card-additem", "additem-text", ADD_ITEM_URL, "Put one of your products on this page");
       ownerCard("card-plans", "plans-text", PLANS_PATH, "25 items free · buy a plan for more");
     }
     function ownerCard(id, textId, path, text) {
@@ -528,7 +528,7 @@
       if (cat.site && path) {
         const q = new URLSearchParams({ cat: cat.key });
         if (city) q.set("city", cityName());
-        el.href = cat.site + path + (path.indexOf("?") >= 0 ? "&" : "?") + q.toString();
+        el.href = (/^https?:/.test(path) ? path : cat.site + path) + (path.indexOf("?") >= 0 ? "&" : "?") + q.toString();
         el.classList.remove("off"); $(textId).textContent = text;
       } else {
         el.removeAttribute("href"); el.classList.add("off"); $(textId).textContent = "Coming soon";
@@ -607,11 +607,17 @@
       else $("prod-wait").style.display = "none";
       show("prod", true);
     }
-    ["card-products", "card-additem", "card-plans"].forEach((id) => $(id).addEventListener("click", (e) => {
+    ["card-products", "card-plans"].forEach((id) => $(id).addEventListener("click", (e) => {
       e.preventDefault();
       const url = $(id).getAttribute("href");
       if (url) openInPage(url);
     }));
+    // Add an Item is on this same server, so it opens as a normal page (the camera works there)
+    $("card-additem").addEventListener("click", (e) => {
+      e.preventDefault();
+      const url = $("card-additem").getAttribute("href");
+      if (url) location.href = url;
+    });
     $("prod-back").addEventListener("click", () => history.back());
 
     // The Wix phone layout is 320px wide. Inside a frame the phone doesn't zoom it,
