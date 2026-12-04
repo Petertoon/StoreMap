@@ -71,6 +71,7 @@
   .done .ic{width:64px;height:64px;border-radius:50%;background:var(--lime);color:var(--dk);display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
   .done h2{font-size:22px;letter-spacing:0;color:var(--text);margin:0 0 6px}
   .done p{color:var(--muted);margin:0 0 16px}
+  .opt{font-weight:600;color:#9a9d96}
   .chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--muted)}
   .chk input{width:20px;height:20px;accent-color:#3f7d1f}
 </style>
@@ -133,10 +134,14 @@
       <input class="t" id="title" maxlength="120" placeholder="e.g. 3/8&quot; Rebar, 20 ft">
       <label class="f" for="desc">Description</label>
       <textarea id="desc" maxlength="3000" placeholder="Size, color, brand, what it's for…"></textarea>
-      <label class="f" for="price">Price</label>
-      <input class="t" id="price" inputmode="decimal" placeholder="$0.00">
+      <label class="f" for="price">Price <span class="opt">(optional)</span></label>
+      <input class="t" id="price" inputmode="decimal" placeholder="$0.00 — or leave blank">
       <label class="f" for="cat">Category</label>
       <select id="cat"></select>
+      <div id="subWrap" class="hide">
+        <label class="f" for="sub">Subcategory <span class="opt">(optional)</span></label>
+        <select id="sub"></select>
+      </div>
     </div>
 
     <div id="saveMsg"></div>
@@ -209,23 +214,38 @@
       (used >= cap && d.plansLink ? '<div style="margin-top:6px">Full — <a href="'+esc(d.plansLink)+'" target="_blank" rel="noopener">get more items ›</a></div>' : "");
   }
 
-  // categories: one list, grouped by department, small categories indented under their main one
+  // Category = main categories (grouped by department); Subcategory = the small ones under the picked category
+  var KIDS = {}, BYID = {};
+  function ord(a,b){ return ((a.order==null?9999:a.order)-(b.order==null?9999:b.order)) || a.title.localeCompare(b.title); }
   function fillCategories(){
-    var rows = S.info.categories || [], byId = {}, kids = {};
-    rows.forEach(function(r){ byId[r.id] = r; });
-    rows.forEach(function(r){ if (r.parent && byId[r.parent]) (kids[r.parent] = kids[r.parent] || []).push(r); });
-    var ord = function(a,b){ return ((a.order==null?9999:a.order)-(b.order==null?9999:b.order)) || a.title.localeCompare(b.title); };
+    var rows = S.info.categories || [];
+    BYID = {}; KIDS = {};
+    rows.forEach(function(r){ BYID[r.id] = r; });
+    rows.forEach(function(r){ if (r.parent && BYID[r.parent]) (KIDS[r.parent] = KIDS[r.parent] || []).push(r); });
     var depts = {}, deptNames = [];
     rows.filter(function(r){ return !r.parent && r.list; }).forEach(function(r){ if(!depts[r.list]){ depts[r.list]=[]; deptNames.push(r.list); } depts[r.list].push(r); });
     var loose = rows.filter(function(r){ return !r.parent && !r.list && !deptNames.some(function(n){ return n.toLowerCase()===r.title.toLowerCase(); }); });
-    function opts(list){ return list.sort(ord).map(function(r){
-      return '<option value="'+esc(r.id)+'">'+esc(r.title)+'</option>' + (kids[r.id]||[]).sort(ord).map(function(k){ return '<option value="'+esc(k.id)+'">   – '+esc(k.title)+'</option>'; }).join("");
-    }).join(""); }
+    function opts(list){ return list.sort(ord).map(function(r){ return '<option value="'+esc(r.id)+'">'+esc(r.title)+'</option>'; }).join(""); }
     var h = '<option value="">Pick a category…</option>';
     deptNames.sort().forEach(function(n){ h += '<optgroup label="'+esc(n)+'">'+opts(depts[n])+'</optgroup>'; });
     if (loose.length) h += deptNames.length ? '<optgroup label="Other">'+opts(loose)+'</optgroup>' : opts(loose);
     $("cat").innerHTML = h;
+    fillSubs();
   }
+  function fillSubs(pickId){
+    var kids = (KIDS[$("cat").value] || []).slice().sort(ord);
+    $("subWrap").classList.toggle("hide", !kids.length);
+    $("sub").innerHTML = '<option value="">None — just the category</option>' + kids.map(function(k){ return '<option value="'+esc(k.id)+'">'+esc(k.title)+'</option>'; }).join("");
+    $("sub").value = pickId || "";
+  }
+  $("cat").onchange = function(){ fillSubs(); };
+  // sets both dropdowns from one category ID (main or small)
+  function setCategory(id){
+    var r = BYID[id]; if (!r) return;
+    if (r.parent && BYID[r.parent]) { $("cat").value = r.parent; fillSubs(r.id); }
+    else { $("cat").value = r.id; fillSubs(); }
+  }
+  function pickedCategory(){ return $("sub").value || $("cat").value; }
 
   // ---------- item ID: scan or type ----------
   var scanner = null;
@@ -267,7 +287,7 @@
     var d = S.found; if (!d) return;
     if (!$("title").value) $("title").value = d.title || "";
     if (!$("desc").value) $("desc").value = d.description || "";
-    if (d.subcategory && !$("cat").value) $("cat").value = d.subcategory;
+    if (d.subcategory && !$("cat").value) setCategory(d.subcategory);
     if (!S.photos.length) d.photos.forEach(function(src){ S.photos.push({ id:Math.random(), local:wixUrl(src), image:src, state:"done" }); });
     renderPhotos();
     $("foundBox").innerHTML = '<div class="msg ok">Details copied — check them and add your price.</div>';
@@ -340,8 +360,8 @@
     if (!$("cat").value) { msg("saveMsg","err","Pick a category."); $("cat").focus(); return; }
     $("save").disabled = true; $("save").textContent = "Adding…";
     post("/save",{ token:S.token, title:title, description:$("desc").value.trim(), price:$("price").value.trim(),
-      barcode:S.barcode, subcategory:$("cat").value, photos:photos }).then(function(d){
-      var main = topTitle($("cat").value);
+      barcode:S.barcode, subcategory:pickedCategory(), photos:photos }).then(function(d){
+      var main = topTitle(pickedCategory());
       S.info.counts.total++; S.info.counts.perMain[main] = (S.info.counts.perMain[main]||0) + 1;
       $("form").classList.add("hide"); $("done").classList.remove("hide");
       $("doneText").textContent = "“"+title+"” shows on the All Products page now.";
@@ -361,7 +381,7 @@
   $("another").onclick = function(){
     S.photos = []; S.barcode = ""; S.found = null;
     ["title","desc","price","codeIn"].forEach(function(id){ $(id).value = ""; });
-    $("cat").value = ""; $("codeShow").classList.add("hide"); msg("foundBox"); msg("saveMsg");
+    $("cat").value = ""; fillSubs(); $("codeShow").classList.add("hide"); msg("foundBox"); msg("saveMsg");
     meter(); showForm(); window.scrollTo(0,0);
   };
 
