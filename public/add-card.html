@@ -58,6 +58,10 @@
   .towns input{width:16px;height:16px;accent-color:#c9a64a}
   .towns .rg{width:100%;font-size:12px;font-weight:800;color:var(--muted);letter-spacing:1px;margin-top:4px}
   .big.gold{background:var(--gold);color:#1a1d22}
+  .wantweb{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:12px;border:1.5px solid var(--line);border-left:4px solid var(--gold);border-radius:14px;background:#fffdf7;font-size:14px;line-height:1.45;cursor:pointer}
+  .wantweb.on{border-color:var(--gold);background:#fffaf0}
+  .wantweb input{flex:0 0 auto;width:20px;height:20px;margin-top:1px;accent-color:#c9a64a}
+  .wantweb b{color:var(--text)}
   .done{text-align:center;padding:26px 16px}
   .done .ic{width:64px;height:64px;border-radius:50%;background:var(--lime);color:var(--dk);display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
   .done h2{font-size:22px;letter-spacing:0;color:var(--text);margin:0 0 6px}
@@ -106,6 +110,8 @@
       <input class="t" id="trade" maxlength="80" placeholder="e.g. Water heaters, drain cleaning">
       <label class="f" for="web">Website <span class="opt">(optional)</span></label>
       <input class="t" id="web" type="url" inputmode="url" placeholder="www.yourbusiness.com">
+      <label class="wantweb" id="wantWebBox"><input type="checkbox" id="wantWeb">
+        <span><b>No website? We'll build one for you.</b> Check this box and Lokaal will contact you with options. No obligation.</span></label>
     </div>
 
     <div class="card">
@@ -169,6 +175,7 @@
     fillTowns(saved.city || q.get("city"));
   }).catch(function(){});
   $("region").onchange = function(){ fillTowns(); };
+  $("wantWeb").onchange = function(){ $("wantWebBox").classList.toggle("on", this.checked); };
   $("city").addEventListener("change", fillMore);
 
   // ---------- free local listing or upgrade (more towns) ----------
@@ -261,12 +268,13 @@
     fetch(API+"/add",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
       cat:$("cat").value, name:$("name").value.trim(), phone:phone, listing:$("listing").value, trade:$("trade").value.trim(),
       website:$("web").value.trim(), region:$("region").value, city:$("city").value,
-      moreTowns:more, front:S.front.image, back:S.back && S.back.state==="done" ? S.back.image : "" })})
+      moreTowns:more, wantsWebsite:$("wantWeb").checked, front:S.front.image, back:S.back && S.back.state==="done" ? S.back.image : "" })})
       .then(function(r){ return r.json().then(function(d){ if(!r.ok){ var e=new Error(d.error); e.d=d; throw e; } return d; }); })
       .then(function(d){
         $("form").classList.add("hide"); $("done").classList.remove("hide");
         $("doneText").textContent = (d.live ? "It shows on Biz Cards in "+$("city").value+" now." : "Lokaal will check it and it will show in "+$("city").value+" soon.")
           + (d.moreTowns && d.moreTowns.length ? " Finish your upgrade to also show it in " + d.moreTowns.join(", ") + "." : "");
+        if ($("wantWeb").checked) $("doneText").textContent += " Lokaal will contact you about a website.";
         if (d.moreTowns && d.moreTowns.length && d.upgradeLink) { $("payIt").href = d.upgradeLink; $("payIt").classList.remove("hide"); }
         $("seeIt").href = "/bizcards?region="+encodeURIComponent($("region").value)+"&city="+encodeURIComponent($("city").value)+"&cat="+encodeURIComponent($("cat").value)+(d.id?"&card="+encodeURIComponent(d.id):"");
         window.scrollTo(0,0);
