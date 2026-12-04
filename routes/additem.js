@@ -116,6 +116,13 @@ function tooMany(ip) {
   return list.length > 10;
 }
 
+const hitsOf = new Map();
+function tooManyOf(kind, ip, max, minutes) {
+  const k = kind + "|" + ip, now = Date.now(), list = (hitsOf.get(k) || []).filter((t) => t > now - minutes * 60000);
+  list.push(now); hitsOf.set(k, list);
+  return list.length > max;
+}
+
 // ---------- categories + store usage ----------
 async function categoryTree(c, domain) {
   const coll = await collection(c, domain, CFG().subcategoriesCollection || "Subcategories");
@@ -202,7 +209,15 @@ router.get("/lookup", async (req, res) => {
 // one photo -> the site's Wix Media; returns the value for an Image column
 router.post("/photo", express.raw({ type: ["image/*", "application/octet-stream"], limit: "8mb" }), async (req, res) => {
   try {
-    const { c } = auth(req);
+    // signed in with a store code, or signing up a new store (?cat=, limited per address)
+    let c;
+    if (req.get("x-token")) c = auth(req).c;
+    else {
+      const site = CFG().sites[req.query.cat];
+      if (!site) return res.status(400).json({ error: "Pick a category first." });
+      if (tooManyOf("signup-photo", req.ip, 10, 60)) return res.status(429).json({ error: "Too many pictures for now. Try again later." });
+      c = creds(site.domain);
+    }
     if (!req.body || !req.body.length) return res.status(400).json({ error: "No picture received." });
     const mime = /^image\//.test(req.get("content-type") || "") ? req.get("content-type") : "image/jpeg";
     const fileName = "item-" + Date.now() + "-" + crypto.randomBytes(3).toString("hex") + (mime === "image/png" ? ".png" : ".jpg");
@@ -266,6 +281,97 @@ router.post("/save", async (req, res) => {
   } catch (e) { console.error("[add-item] save", e.message); res.status(e.status || 500).json({ error: e.status ? e.message : "Saving didn't work. Try again." }); }
 });
 
+// ---------- new store sign-up: gets a store code right away; the store shows to customers 24 hours later ----------
+// FeaturedStores needs a "Goes Live" (Date and Time) column. Tick "Active" to approve early; untick it to keep a store hidden.
+const digitsOnly = (p) => String(p || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+const townKey = (c) => String(c || "").replace(/[,\s]+(tx|texas)\.?$/i, "").trim().toLowerCase();
+async function geocode(address, city) {
+  try {
+    const q = [address, city, "TX"].filter(Boolean).join(", ");
+    const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=" + encodeURIComponent(q),
+      { headers: { "User-Agent": "LokaalApp/1.0 (lokaalapp@gmail.com)" } });
+    const j = await r.json();
+    if (j && j[0]) return { lat: Number(j[0].lat), lng: Number(j[0].lon) };
+  } catch (e) {}
+  return null;
+}
+router.post("/signup", async (req, res) => {
+  try {
+    if (tooManyOf("signup", req.ip, 3, 60)) return res.status(429).json({ error: "Too many sign-ups from this phone. Try again later." });
+    const cfg = CFG(), b = req.body || {};
+    const site = cfg.sites[b.cat];
+    if (!site) return res.status(400).json({ error: "Pick a category first." });
+    const name = String(b.name || "").trim().slice(0, 100);
+    const phone = digitsOnly(b.phone);
+    const city = String(b.city || "").trim(), address = String(b.address || "").trim().slice(0, 200);
+    if (!name) return res.status(400).json({ error: "Enter your store's name." });
+    if (phone.length !== 10) return res.status(400).json({ error: "Enter a 10-digit phone number." });
+    if (!address) return res.status(400).json({ error: "Enter your store's street address." });
+    if (!city) return res.status(400).json({ error: "Pick your town." });
+
+    const c = creds(site.domain);
+    const scoll = await collection(c, site.domain, cfg.storesCollection || "FeaturedStores");
+    // the Stores map settings for this site (config/sites.json), so the new store uses the same columns
+    const all = readJson("sites.json"); const list = all ? (Array.isArray(all) ? all : all.sites || []) : [];
+    const ms = list.find((s) => bareDomain(s.domain) === bareDomain(site.domain) && (!s.collectionId || s.collectionId === scoll.id)) || {};
+    const mf = Object.assign({ name: "title", lat: "lat", lng: "lng", address: "address", phone: "phone", websiteUrl: "website", photos: "image", category: "category", hours: "hours" }, ms.fields || {});
+    const fieldOf = (k, names) => (scoll.fields || []).find((x) => x.key === mf[k]) || (names && (scoll.fields || []).find((x) => names.some((n) => norm(x.displayName) === norm(n) || norm(x.key) === norm(n))));
+    const codeKey = fieldKey(scoll, [cfg.storeCodeColumn || "Store Code", "storeCode", "code"]);
+    const liveKey = fieldKey(scoll, ["Goes Live", "goesLive", "live date"]);
+    if (!codeKey || !liveKey) return res.status(500).json({ error: "Store sign-up isn't set up yet. Please contact Lokaal." });
+
+    const stores = await queryAll(c, scoll.id);
+    const phoneF = fieldOf("phone", ["phone"]);
+    if (phoneF && stores.some((s) => digitsOnly(s[phoneF.key]) === phone))
+      return res.status(409).json({ error: "A store with this phone number is already signed up. Contact Lokaal for your store code." });
+
+    // a code no other store on this site has
+    const used = new Set(stores.map((s) => String(s[codeKey] || "")));
+    let code; do { code = String(crypto.randomInt(100000, 1000000)); } while (used.has(code));
+
+    // map spot: the address, or the middle of the town if the address isn't found
+    let spot = await geocode(address, city);
+    const latF = fieldOf("lat", ["lat", "latitude"]), lngF = fieldOf("lng", ["lng", "longitude"]);
+    if (!spot && latF && lngF) {
+      const cityF = fieldOf("city", ["city"]);
+      const near = stores.filter((s) => cityF && townKey(s[cityF.key]) === townKey(city) && Number(s[latF.key]) && Number(s[lngF.key]));
+      if (near.length) spot = { lat: near.reduce((a, s) => a + Number(s[latF.key]), 0) / near.length, lng: near.reduce((a, s) => a + Number(s[lngF.key]), 0) / near.length };
+    }
+
+    const live = new Date(Date.now() + 24 * 3600 * 1000);
+    const data = {};
+    const put = (f, v) => { if (f && v !== undefined && v !== null && v !== "") data[f.key] = v; };
+    put(fieldOf("name", ["title", "name"]), name);
+    put(phoneF, `(${phone.slice(0, 3)}) ${phone.slice(3, 6)}-${phone.slice(6)}`);
+    const addrF = fieldOf("address", ["address"]);
+    if (addrF) data[addrF.key] = String(addrF.type || "").toUpperCase() === "ADDRESS"
+      ? Object.assign({ formatted: `${address}, ${city}, TX`, city, subdivision: "TX", country: "US" }, spot ? { location: { latitude: spot.lat, longitude: spot.lng } } : {})
+      : `${address}, ${city}, TX`;
+    if (spot) { put(latF, spot.lat); put(lngF, spot.lng); }
+    put(fieldOf("city", ["city", "town"]), city);
+    put(fieldOf("region", ["region"]), String(b.region || "").trim());
+    put(fieldOf("category", ["category"]), site.category);
+    put(fieldOf("hours", ["hours"]), String(b.hours || "").trim().slice(0, 200));
+    put(fieldOf("websiteUrl", ["website"]), String(b.website || "").trim().slice(0, 200));
+    if (typeof b.photo === "string" && /^(wix:image:\/\/|https:\/\/)/.test(b.photo)) put(fieldOf("photos", ["image", "photo"]), b.photo);
+    put((scoll.fields || []).find((x) => ["ownername", "owner", "contactname"].includes(norm(x.displayName))), String(b.owner || "").trim().slice(0, 80));
+    put((scoll.fields || []).find((x) => ["email", "emailaddress"].includes(norm(x.displayName))), String(b.email || "").trim().slice(0, 120));
+    data[codeKey] = code;
+    data[liveKey] = { $date: live.toISOString() };
+
+    const out = await wix(c, "POST", "/wix-data/v2/items", { dataCollectionId: scoll.id, dataItem: { data } });
+    const tools = require("./cardtools");
+    const when = live.toLocaleString("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    tools.sendEmail(`New store sign-up: ${name} (${city})`, [`A new store signed up on ${site.category}.`, "", `Store: ${name}`, `Phone: ${data[phoneF && phoneF.key] || phone}`,
+      `Address: ${address}, ${city}`, b.owner ? `Owner: ${b.owner}` : "", b.email ? `Email: ${b.email}` : "", `Goes live: ${when}`, spot ? "" : "Map spot: NOT FOUND — add lat/lng",
+      "", "To approve early tick Active; to keep it hidden untick Active (FeaturedStores on " + site.domain + ")."].filter((x) => x !== "").join("\n"))
+      .catch((e) => console.error("[add-item] signup email", e.message));
+    if (b.wantsWebsite === true) tools.websiteRequest({ name, phone: data[phoneF && phoneF.key] || phone, city, region: String(b.region || ""), category: site.category + " (store)", trade: "", cardId: "" })
+      .catch((e) => console.error("[add-item] website request", e.message));
+    res.json({ ok: true, code, store: name, goesLive: when, id: out.dataItem && out.dataItem.id });
+  } catch (e) { console.error("[add-item] signup", e.message); res.status(500).json({ error: "Sign-up didn't work. Try again in a minute." }); }
+});
+
 router.get("/debug", async (req, res) => {
   const cfg = CFG(), out = {};
   for (const [key, site] of Object.entries(cfg.sites)) {
@@ -274,6 +380,8 @@ router.get("/debug", async (req, res) => {
       const c = creds(site.domain);
       const s = await collection(c, site.domain, cfg.storesCollection || "FeaturedStores");
       d.storeCodeColumn = fieldKey(s, [cfg.storeCodeColumn || "Store Code", "storeCode", "code"]) || "MISSING — add a Store Code column";
+      d.goesLiveColumn = fieldKey(s, ["Goes Live", "goesLive"]) || "MISSING — add a Goes Live (Date and Time) column";
+      d.activeColumn = fieldKey(s, ["Active", "approved"]) || "none (optional)";
       const i = await collection(c, site.domain, site.itemsCollection);
       d.itemsCollection = i.displayName || i.id;
       d.itemColumns = itemMap(i);
