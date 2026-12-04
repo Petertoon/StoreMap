@@ -95,6 +95,18 @@
   .allbar div{flex:1}
   .allbar b{display:block;font-size:clamp(18px,5.4vw,24px)}
   .allbar small{display:block;font-size:13px;opacity:.9}
+  .owner-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .owner{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px;border-radius:18px;background:#1a1d22!important;color:#fff!important;text-decoration:none;box-shadow:0 3px 8px rgba(0,0,0,.25)}
+  .owner .oic{width:34px;height:34px;border-radius:10px;background:#8bc34a;color:#1a1d22;display:flex;align-items:center;justify-content:center}
+  .owner .oic.gold{background:#fff;color:#c9a64a}
+  .owner b{font-size:15px;line-height:1.15;color:#fff}
+  .owner small{font-size:12px;color:#aab0a8;line-height:1.3}
+  .report{display:block;margin:10px auto 0;border:0;background:none;color:#9aa09a;font-size:13px;font-weight:700;text-decoration:underline;cursor:pointer}
+  .rep-box{margin-top:10px;background:#23272e;border-radius:14px;padding:12px;color:#fff;font-size:14px}
+  .rep-box b{display:block;margin-bottom:8px}
+  .rep-box button.r{display:block;width:100%;text-align:left;border:0;background:#2c3038;color:#fff;border-radius:10px;padding:11px 12px;margin-top:6px;font:inherit;font-weight:700;cursor:pointer}
+  .rep-box button.r:hover{background:#353a43}
+  .rep-box .done{color:#8bc34a;font-weight:800}
   .allbar .pill{flex:0 0 auto;background:var(--cream);color:var(--ink);font-weight:800;border-radius:30px;padding:9px 14px;white-space:nowrap}
 
   /* card list view */
@@ -193,6 +205,10 @@
       <div><b>All Business Cards</b><small id="allSub">View every business &amp; service in your selected area</small></div>
       <span class="pill">View All ›</span>
     </button>
+    <div class="owner-row">
+      <a class="owner" id="addCardBtn" href="/add-card"><span class="oic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><b>Add Your Business Card</b><small>Free in your town · or upgrade</small></a>
+      <a class="owner" id="buyAdBtn" href="https://www.lokaalhome1.com/pricing-plans/list" target="_blank" rel="noopener"><span class="oic gold"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15 9a3 3 0 0 1 0 6M18 6a7 7 0 0 1 0 12"/></svg></span><b>Buy an Ad</b><small>Put your business in the picture spot</small></a>
+    </div>
   </section>
 
   <!-- CARDS VIEW -->
@@ -328,6 +344,8 @@
 
   // Cards for the chosen area. Cards with no city yet show in every city of their region (until City is filled in).
   function inArea(c){
+    // a card paid to show in more towns also shows in each of those towns
+    if (S.city && (c.extraTowns || []).some(function(t){ return lc(t) === lc(S.city); })) return true;
     if (S.region && c.region && lc(c.region) !== lc(S.region)) return false;
     if (S.city && c.city && lc(c.city) !== lc(S.city)) return false;
     return true;
@@ -341,6 +359,12 @@
   }
   function areaName(){ return S.city || S.region || "all areas"; }
   function catObj(key){ return S.cats.filter(function(c){ return c.key === key; })[0]; }
+  // "Buy an Ad": the picked category's advertise link, or the first category that has one
+  document.getElementById("buyAdBtn").addEventListener("click", function(e){
+    var c = catObj(S.cat) || {};
+    var link = (c.advertiseLink) || ((S.cats || []).filter(function(x){ return x.advertiseLink; })[0] || {}).advertiseLink;
+    if (link) { e.preventDefault(); window.open(link, /^tel:|^mailto:/.test(link) ? "_self" : "_blank"); }
+  });
 
   // ---------- pickers ----------
   function fillPickers(){
@@ -463,7 +487,8 @@
         + (c.website ? '<a class="act alt" target="_blank" rel="noopener" href="'+esc(c.website)+'">Website</a>' : '')
         + (c.email ? '<a class="act alt" href="mailto:'+esc(c.email)+'">Email</a>' : '')
         + '<button class="act" id="shareBtn">Share</button>'
-        + '</div><button class="close" id="closeBtn">Close</button>';
+        + '</div><button class="close" id="closeBtn">Close</button>'
+        + '<div id="repArea"><button class="report" id="reportBtn">⚑ Report this card (out of date, wrong number…)</button></div>';
     }
     draw();
     $("modal").classList.remove("hidden");
@@ -474,6 +499,20 @@
       if (f) { side = f.getAttribute("data-side"); draw(); return; }
       if (e.target.closest("#closeBtn")) { closeCard(true); return; }
       if (e.target.closest("#shareBtn")) share(c);
+      if (e.target.closest("#reportBtn")) {
+        $("repArea").innerHTML = '<div class="rep-box"><b>What\u2019s wrong with this card?</b>'
+          + ["Out of date", "Wrong phone number", "Business closed", "Duplicate card", "Something else"].map(function(r){ return '<button class="r" data-r="'+r+'">'+r+'</button>'; }).join("") + '</div>';
+        return;
+      }
+      var rb = e.target.closest("[data-r]");
+      if (rb) {
+        var box = $("repArea").firstChild;
+        box.innerHTML = "Sending…";
+        fetch("/api/card-tools/report", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ cat: c.cat, card: c.id, reason: rb.getAttribute("data-r") }) })
+          .then(function(r){ return r.json().then(function(d){ if (!r.ok) throw new Error(d.error); }); })
+          .then(function(){ box.innerHTML = '<span class="done">Thanks! Lokaal will check this card.</span>'; })
+          .catch(function(err){ box.innerHTML = esc(err.message || "That didn\u2019t go through. Try again later."); });
+      }
     };
   }
   function closeCard(goBack){
