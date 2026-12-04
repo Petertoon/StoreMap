@@ -195,6 +195,16 @@
     .big-card span.t { flex: 1; font-size: 14px; font-weight: 500; line-height: 1.3; }
     .big-card > svg { width: 26px; height: 26px; flex: none; }
     .big-card.off { opacity: .55; cursor: default; }
+    .owner-head { margin: 22px 2px 0; font-size: 12px; font-weight: 800; letter-spacing: 2px; color: #c9a64a; }
+    .owner-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .small-card { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px; border-radius: 18px; background: #1a1d22; color: #fff;
+      text-decoration: none; box-shadow: 0 3px 8px rgba(0,0,0,.3); cursor: pointer; font-family: inherit; border: 0; text-align: left; }
+    .small-card .ic { width: 34px; height: 34px; border-radius: 10px; background: #8bc34a; color: #1a1d22; display: flex; align-items: center; justify-content: center; }
+    .small-card .ic.gold { background: #fff; color: #c9a64a; }
+    .small-card .ic svg { width: 20px; height: 20px; }
+    .small-card b { font-size: 15px; font-weight: 800; line-height: 1.15; }
+    .small-card small { font-size: 12px; color: #aab0a8; line-height: 1.3; }
+    .small-card.off { opacity: .45; cursor: default; }
     .dir-top { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
     .dir-top .back { margin: 4px 0; }
     .map-view { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 20px; background: var(--cream); color: #1d1d1d;
@@ -295,6 +305,8 @@
     </symbol>    <symbol id="i-gift" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7S9 2 7 4s1 3 5 3zm0 0s3-5 5-3-1 3-5 3"/></symbol>
     <symbol id="i-hammer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8M5 10v11h14V10"/><path d="m9 18 5-5M13 11l2-2 2 2-2 2"/></symbol>
     <symbol id="i-tractor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="16" r="4"/><circle cx="18" cy="17" r="3"/><path d="M5 12V6h6l2 6h6v5M11 6v6M15 17h-4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6L2.5 9.3l6.6-.8z"/></symbol>
     <symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.500 11h10L20 8H6.500"/><circle cx="9" cy="19" r="1.500"/><circle cx="17" cy="19" r="1.500"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/><circle cx="12" cy="12" r="7"/></symbol>
     <symbol id="i-bag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
@@ -344,6 +356,12 @@
       <span class="t"><b>Stores Directory</b>View the list of stores in this category with contact info, hours and directions.</span>
       <svg><use href="#i-chev-right"/></svg>
     </button>
+
+    <div class="owner-head">FOR STORE OWNERS</div>
+    <div class="owner-row">
+      <a class="small-card" id="card-additem"><span class="ic"><svg><use href="#i-plus"/></svg></span><b>Add an Item</b><small id="additem-text">Put one of your products on this page</small></a>
+      <a class="small-card" id="card-plans"><span class="ic gold"><svg><use href="#i-star"/></svg></span><b>Get More Items</b><small id="plans-text">25 items free · buy a plan for more</small></a>
+    </div>
   </div>
 
   <!-- ================= SCREEN 3: stores directory ================= -->
@@ -376,6 +394,9 @@
     const MAP_URL = "https://storemap-2g9i.onrender.com/";
     const DEFAULT_STATE = "TX"; // shown after the city (e.g. "Midland, TX") unless the address already has a state
     const ITEMS_PATH = "/all-products"; // the All Products page on each Wix site
+    // Store-owner buttons on the category screen (paths on that category's Wix site; "" = shows "Coming soon")
+    const ADD_ITEM_PATH = "/add-item";            // the page where a store owner or employee adds an item
+    const PLANS_PATH = "/pricing-plans/list";     // the plans page for more items
 
     // The three category tiles. "name" must match the store's category in the CMS.
     // "site" is the Wix site whose All Products page lists that category's items ("" = coming soon).
@@ -499,6 +520,19 @@
         card.removeAttribute("href"); card.classList.add("off");
         $("products-text").textContent = "Coming soon.";
       }
+      ownerCard("card-additem", "additem-text", ADD_ITEM_PATH, "Put one of your products on this page");
+      ownerCard("card-plans", "plans-text", PLANS_PATH, "25 items free · buy a plan for more");
+    }
+    function ownerCard(id, textId, path, text) {
+      const el = $(id);
+      if (cat.site && path) {
+        const q = new URLSearchParams({ cat: cat.key });
+        if (city) q.set("city", cityName());
+        el.href = cat.site + path + (path.indexOf("?") >= 0 ? "&" : "?") + q.toString();
+        el.classList.remove("off"); $(textId).textContent = text;
+      } else {
+        el.removeAttribute("href"); el.classList.add("off"); $(textId).textContent = "Coming soon";
+      }
     }
     function openCategory(key) {
       cat = CATS.find((c) => c.key === key);
@@ -565,17 +599,19 @@
     // "All Stores" bar opens/closes the list under it
     // All Products: show the Wix products page inside this page (the app keeps jumping back
     // when it leaves for another website, so we never leave)
-    $("card-products").addEventListener("click", (e) => {
-      const url = $("card-products").getAttribute("href");
-      e.preventDefault();
-      if (!url) return;
+    function openInPage(url) {
       $("prod-wait").style.display = "block";
       const f = $("prod-frame");
       f.onload = () => { $("prod-wait").style.display = "none"; };
       if (f.getAttribute("src") !== url) f.setAttribute("src", url);
       else $("prod-wait").style.display = "none";
       show("prod", true);
-    });
+    }
+    ["card-products", "card-additem", "card-plans"].forEach((id) => $(id).addEventListener("click", (e) => {
+      e.preventDefault();
+      const url = $(id).getAttribute("href");
+      if (url) openInPage(url);
+    }));
     $("prod-back").addEventListener("click", () => history.back());
 
     // The Wix phone layout is 320px wide. Inside a frame the phone doesn't zoom it,
