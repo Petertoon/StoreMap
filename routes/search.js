@@ -48,6 +48,10 @@ const SOURCES = {
   stores: { label: "Stores", path: "/api/stores", map: (d) => (d.stores || []).map((x) => ({
     id: x.id, title: x.name, sub: x.category || (x.tags || []).slice(0, 3).join(" · ") || "Store", words: [x.category, (x.tags || []).join(" "), "store shop"],
     city: x.city, region: x.region, image: (x.photos || [])[0], link: `/stores?region=${encodeURIComponent(x.region || "")}&city=${encodeURIComponent(x.city || "")}` })) },
+  storeitems: { label: "Store Items", path: "/api/store-items", map: (d) => (d.items || []).map((x) => ({
+    id: x.id, title: x.title, sub: [x.price ? (/^\$/.test(x.price) ? x.price : "$" + x.price) : "", x.store].filter(Boolean).join(" · ") || "Store item",
+    words: [x.desc, x.main, x.sub, x.store, x.barcode, x.category, "store item product"],
+    city: x.city, region: x.region, image: x.image, link: x.link })) },
   bizcards: { label: "Biz Cards", path: "/api/bizcards", map: (d) => (d.cards || []).map((x) => ({
     id: x.id, title: x.name, sub: x.trade || x.listing || "Business", words: [x.trade, x.listing, x.description],
     city: x.city, region: x.region, image: x.thumb || x.image, link: `/bizcards?${new URLSearchParams({ region: x.region || "", city: x.city || "", cat: x.cat || "", listing: x.listing || "", card: x.id })}` })) },
