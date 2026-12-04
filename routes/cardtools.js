@@ -209,9 +209,48 @@ router.post("/add", async (req, res) => {
       } else data[m.listing.key] = String(b.listing).slice(0, 80);
     }
     const out = await wix(target.c, "POST", "/wix-data/v2/items", { dataCollectionId: target.coll.id, dataItem: { data } });
+    if (b.wantsWebsite === true) {
+      // "No website? We'll build one for you." — never blocks the card from saving
+      websiteRequest({ name, phone: data[m.phone && m.phone.key] || phone, city, region, category: target.site.label || target.site.key,
+        trade: String(b.trade || "").trim(), cardId: out.dataItem && out.dataItem.id }).catch((e) => console.error("[card-tools] website request", e.message));
+    }
     res.json({ ok: true, id: out.dataItem && out.dataItem.id, live: !m.active || CFG().newCardsActive !== false, moreTowns: extra, upgradeLink: extra.length ? CFG().moreTownsLink || "" : "" });
   } catch (e) { console.error("[card-tools] add", e.message); res.status(e.status || 500).json({ error: e.status ? e.message : "Saving didn't work. Try again." }); }
 });
+
+// ---------- website requests: saved to a "Website Requests" collection on Home1, and emailed if Gmail is set up ----------
+// Email needs: the "nodemailer" package, and Render env vars GMAIL_USER (the Gmail address) + GMAIL_APP_PASSWORD (a Google "app password").
+async function websiteRequest(r) {
+  const cfg = CFG();
+  const when = new Date().toLocaleString("en-US", { timeZone: "America/Chicago" });
+  const lines = [`Business: ${r.name}`, `Phone: ${r.phone}`, `Town: ${r.city}${r.region ? ", " + r.region : ""}`, `Category: ${r.category}`,
+    r.trade ? `What they do: ${r.trade}` : "", `Sent: ${when}`].filter(Boolean);
+  const jobs = [];
+  // 1) the CMS collection (always works once the collection exists)
+  jobs.push((async () => {
+    const rc = credsFor({ domain: cfg.reportsDomain });
+    const coll = await findColl(rc, "reports:" + cfg.reportsDomain, cfg.websiteRequestsCollection || "Website Requests");
+    if (!coll) throw new Error(`no "${cfg.websiteRequestsCollection || "Website Requests"}" collection on ${cfg.reportsDomain}`);
+    const want = { title: [["title", "business"], r.name], phone: [["phone"], r.phone], town: [["town", "city"], r.city], region: [["region"], r.region],
+      category: [["category"], r.category], trade: [["what they do", "trade", "notes"], r.trade], cardId: [["card id", "cardid"], r.cardId || ""],
+      status: [["status"], "New"] };
+    const data = {};
+    for (const [names, v] of Object.values(want)) { const f = field(coll, names); if (f && v) data[f.key] = v; }
+    await wix(rc, "POST", "/wix-data/v2/items", { dataCollectionId: coll.id, dataItem: { data } });
+  })());
+  // 2) email to Lokaal (only if Gmail is set up on Render)
+  if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) {
+    jobs.push((async () => {
+      let nodemailer; try { nodemailer = require("nodemailer"); } catch (e) { throw new Error('add "nodemailer" to package.json to send emails'); }
+      const t = nodemailer.createTransport({ service: "gmail", auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD } });
+      await t.sendMail({ from: `"Lokaal App" <${process.env.GMAIL_USER}>`, to: cfg.notifyEmail || process.env.GMAIL_USER,
+        subject: `Website request: ${r.name} (${r.city})`, text: "A business asked Lokaal to build them a website.\n\n" + lines.join("\n") });
+    })());
+  }
+  const results = await Promise.allSettled(jobs);
+  const bad = results.filter((x) => x.status === "rejected").map((x) => x.reason.message);
+  if (bad.length) throw new Error(bad.join(" | "));
+}
 
 // "Report this card": saved to one "Card Reports" collection (on Home1) for you to review
 router.post("/report", async (req, res) => {
@@ -252,6 +291,10 @@ router.get("/debug", async (req, res) => {
   try {
     const cfg = CFG(), rc = credsFor({ domain: cfg.reportsDomain });
     const coll = await findColl(rc, "reports:" + cfg.reportsDomain, cfg.reportsCollection);
+    const wr = await findColl(rc, "reports:" + cfg.reportsDomain, cfg.websiteRequestsCollection || "Website Requests");
+    out.websiteRequests = { collection: wr ? wr.displayName : `make a "${cfg.websiteRequestsCollection || "Website Requests"}" collection on ${cfg.reportsDomain}`,
+      email: process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD ? `on, to ${cfg.notifyEmail}` : "off (GMAIL_USER / GMAIL_APP_PASSWORD not set)" };
+    try { require.resolve("nodemailer"); } catch (e) { out.websiteRequests.email += " · nodemailer not installed"; }
     out.reports = coll ? { domain: cfg.reportsDomain, collection: coll.displayName, columns: (coll.fields || []).map((f) => f.displayName || f.key) } : { error: `make a "${cfg.reportsCollection}" collection on ${cfg.reportsDomain}` };
   } catch (e) { out.reports = { error: e.message }; }
   res.set("Cache-Control", "no-store").json(out);
