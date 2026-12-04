@@ -218,6 +218,15 @@ router.post("/add", async (req, res) => {
   } catch (e) { console.error("[card-tools] add", e.message); res.status(e.status || 500).json({ error: e.status ? e.message : "Saving didn't work. Try again." }); }
 });
 
+// ---------- email to Lokaal (only when Gmail is set up on Render) ----------
+async function sendEmail(subject, text) {
+  if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) return false;
+  let nodemailer; try { nodemailer = require("nodemailer"); } catch (e) { throw new Error('add "nodemailer" to package.json to send emails'); }
+  const t = nodemailer.createTransport({ service: "gmail", auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD } });
+  await t.sendMail({ from: `"Lokaal App" <${process.env.GMAIL_USER}>`, to: CFG().notifyEmail || process.env.GMAIL_USER, subject, text });
+  return true;
+}
+
 // ---------- website requests: saved to a "Website Requests" collection on Home1, and emailed if Gmail is set up ----------
 // Email needs: the "nodemailer" package, and Render env vars GMAIL_USER (the Gmail address) + GMAIL_APP_PASSWORD (a Google "app password").
 async function websiteRequest(r) {
@@ -239,14 +248,7 @@ async function websiteRequest(r) {
     await wix(rc, "POST", "/wix-data/v2/items", { dataCollectionId: coll.id, dataItem: { data } });
   })());
   // 2) email to Lokaal (only if Gmail is set up on Render)
-  if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) {
-    jobs.push((async () => {
-      let nodemailer; try { nodemailer = require("nodemailer"); } catch (e) { throw new Error('add "nodemailer" to package.json to send emails'); }
-      const t = nodemailer.createTransport({ service: "gmail", auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD } });
-      await t.sendMail({ from: `"Lokaal App" <${process.env.GMAIL_USER}>`, to: cfg.notifyEmail || process.env.GMAIL_USER,
-        subject: `Website request: ${r.name} (${r.city})`, text: "A business asked Lokaal to build them a website.\n\n" + lines.join("\n") });
-    })());
-  }
+  jobs.push(sendEmail(`Website request: ${r.name} (${r.city})`, "A business asked Lokaal to build them a website.\n\n" + lines.join("\n")));
   const results = await Promise.allSettled(jobs);
   const bad = results.filter((x) => x.status === "rejected").map((x) => x.reason.message);
   if (bad.length) throw new Error(bad.join(" | "));
@@ -301,3 +303,5 @@ router.get("/debug", async (req, res) => {
 });
 
 module.exports = router;
+module.exports.sendEmail = sendEmail;
+module.exports.websiteRequest = websiteRequest;
