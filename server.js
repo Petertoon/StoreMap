@@ -16,6 +16,7 @@ const searchRouter = require("./routes/search");
 const imagesRouter = require("./routes/images");
 const addItemRouter = require("./routes/additem");
 const cardToolsRouter = require("./routes/cardtools");
+const storeItemsRouter = require("./routes/storeitems");
 const debugCollectionsRouter = require("./routes/debug-collections"); // TEMPORARY — remove both debug lines once sites.json is confirmed
 
 const app = express();
@@ -37,6 +38,7 @@ app.use("/api/search", searchRouter);
 app.use("/api/images", imagesRouter);
 app.use("/api/add-item", addItemRouter);
 app.use("/api/card-tools", cardToolsRouter);
+app.use("/api/store-items", storeItemsRouter);
 app.use("/api/debug-collections", debugCollectionsRouter); // TEMPORARY
 
 app.listen(PORT, () => console.log(`Store map server running on port ${PORT}`));
