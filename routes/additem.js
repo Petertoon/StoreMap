@@ -391,3 +391,4 @@ router.get("/debug", async (req, res) => {
 });
 
 module.exports = router;
+module.exports.helpers = { CFG, creds, collection, fieldKey, queryAll, itemMap, categoryTree, topOf, refId, limitsFor };
