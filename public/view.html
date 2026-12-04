@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lokaal</title>
+<style>
+  /* Opens a Lokaal site page (a store item) inside the app, with a Back button on top. */
+  html,body{margin:0;height:100%;background:#f7f6f2;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  .top{position:fixed;top:0;left:0;right:0;height:52px;display:flex;align-items:center;gap:10px;padding:0 10px;background:#f7f6f2;border-bottom:1px solid #e3e0d8;z-index:2}
+  .top button{display:inline-flex;align-items:center;gap:6px;border:0;background:#1a1d22;color:#fff;font:800 15px inherit;font-family:inherit;padding:9px 16px 9px 12px;border-radius:999px;cursor:pointer}
+  .top button svg{color:#8bc34a}
+  .top span{flex:1;min-width:0;color:#6b6f68;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  iframe{position:fixed;top:53px;left:0;width:100%;height:calc(100% - 53px);border:0;background:#fff}
+  .wait,.bad{position:fixed;top:53px;left:0;right:0;padding:40px 20px;text-align:center;color:#6b6f68}
+</style>
+</head>
+<body>
+<div class="top"><button id="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>Back</button><span id="where"></span></div>
+<div class="wait" id="wait">Loading…</div>
+<script>
+(function(){
+  // only Lokaal's own sites can be opened here
+  var ALLOWED = ["lokaalhome1.com", "lokaalhub.com", "lokaalr1.com"];
+  var u = new URLSearchParams(location.search).get("u") || "", host = "";
+  try { host = new URL(u).hostname.replace(/^www\./, ""); } catch (e) {}
+  document.getElementById("back").onclick = function(){ if (history.length > 1) history.back(); else location.href = "/home"; };
+  if (!/^https:\/\//.test(u) || ALLOWED.indexOf(host) < 0) {
+    document.getElementById("wait").className = "bad"; document.getElementById("wait").textContent = "This page can't be opened here."; return;
+  }
+  document.getElementById("where").textContent = host;
+  var f = document.createElement("iframe");
+  f.src = u; f.setAttribute("allow", "geolocation; clipboard-write");
+  f.onload = function(){ document.getElementById("wait").style.display = "none"; };
+  document.body.appendChild(f);
+})();
+</script>
+</body>
+</html>
