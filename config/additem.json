@@ -1,0 +1,12 @@
+{
+  "sites": {
+    "shopping": { "domain": "lokaalhome1.com", "itemsCollection": "StoreItems", "category": "Shopping & Gifts", "plansLink": "https://www.lokaalhome1.com/pricing-plans/list" },
+    "home": { "domain": "lokaalhub.com", "itemsCollection": "Import2", "category": "Home & Hardware", "plansLink": "https://www.lokaalhub.com/pricing-plans/list" }
+  },
+  "storesCollection": "FeaturedStores",
+  "subcategoriesCollection": "Subcategories",
+  "storeCodeColumn": "Store Code",
+  "freeCategories": 5,
+  "freeItemsPerCategory": 5,
+  "maxPhotos": 5
+}
