@@ -277,6 +277,8 @@ async function fetchSite(site, refresh) {
       const name = cleanText(getField(d, f.name || "title", /^(name|business)/i));
       const front = firstImage(getField(d, f.image || "image", /^(image|card|front|photo|logo)/i));
       if (!name && !front) continue;
+      // an "Active" checkbox column, if the collection has one: unticked = hidden (e.g. a card waiting for review)
+      if (getField(d, f.active || "active", /^(active|approved)$/i) === false) continue;
       const back = firstImage(getField(d, f.backImage || "backImage", /back/i));
       const addrRaw = getField(d, f.address || "address", /address|location/i);
       const address = addressText(addrRaw);
@@ -289,6 +291,9 @@ async function fetchSite(site, refresh) {
         listing: refId(getField(d, f.listing || "listing", /listing/i)) && cleanText(refId(getField(d, f.listing || "listing", /listing/i))) || null,
         phone: cleanPhone(getField(d, f.phone || "phone", /phone|tel|mobile|cell/i)),
         phoneText: cleanText(getField(d, f.phone || "phone", /phone|tel|mobile|cell/i)),
+        // "More Towns" (text, towns split by commas) shows only while "More Towns Active" is ticked (the paid upgrade)
+        extraTowns: getField(d, f.moreTownsActive || "moreTownsActive", /^more.?towns?.?(active|paid)$/i) === true
+          ? String(getField(d, f.moreTowns || "moreTowns", /^(more|extra).?towns?$/i) || "").split(/[,;\n]+/).map((t) => t.trim()).filter(Boolean) : [],
         address,
         city: cleanText(getField(d, f.city || "city", /^city|town/i))
           || (addrRaw && typeof addrRaw === "object" && cleanText(addrRaw.city))

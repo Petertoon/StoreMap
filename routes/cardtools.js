@@ -1,0 +1,260 @@
+// routes/cardtools.js — "Add Your Business Card" tool (public/add-card.html) and "Report this card" on the Biz Cards page
+//
+// GET  /api/card-tools/options             -> { categories:[{key,label,listings:[]}], moreTownsLink }
+// POST /api/card-tools/photo?cat=KEY       -> { image }   (card picture into that site's Wix Media)
+// POST /api/card-tools/add    { cat, name, phone, region, city, listing, trade, website, front, back }
+// POST /api/card-tools/report { cat, card, reason, note }
+// GET  /api/card-tools/debug               -> columns found on each site (no data shown)
+//
+// Free listing = one card, in the business's own town. The same phone number already listed
+// (in any category) blocks a second free card; showing in more towns is a paid plan.
+// Settings: config/cardtools.json. Card categories/sites come from config/bizcard-sites.json (same as the Biz Cards page).
+
+const express = require("express");
+const crypto = require("crypto");
+const fs = require("fs");
+const path = require("path");
+
+const router = express.Router();
+const CONFIG_DIR = path.join(__dirname, "..", "config");
+const WIX = "https://www.wixapis.com";
+
+const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const host = (u) => { try { return new URL(/^https?:/.test(u) ? u : "https://" + u).hostname.replace(/^www\./, "").toLowerCase(); } catch (e) { return String(u || "").toLowerCase(); } };
+function readJson(file) { try { return JSON.parse(fs.readFileSync(path.join(CONFIG_DIR, file), "utf8")); } catch (e) { return null; } }
+const CFG = () => Object.assign({ reportsDomain: "lokaalhome1.com", reportsCollection: "Card Reports", newCardsActive: true, moreTownsLink: "" }, readJson("cardtools.json") || {});
+const SITES = () => (readJson("bizcard-sites.json") || []).filter((s) => s.domain && (s.collectionName || s.collectionId));
+const digits = (p) => String(p || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+const cityKey = (c) => String(c || "").replace(/[,\s]+(tx|texas)\.?$/i, "").trim().toLowerCase();
+
+// ---------- Wix connection (same matching as routes/bizcards.js) ----------
+function credsFor(site) {
+  const list = (() => { const c = readJson("sites.json"); return c ? (Array.isArray(c) ? c : c.sites || []) : []; })();
+  const m = list.find((s) => (site.credsFrom && s.siteId === site.credsFrom) || host(s.domain) === host(site.domain)) || {};
+  const c = {
+    apiKey: process.env.WIX_API_KEY_SERVER || process.env[site.apiKeyEnv || m.apiKeyEnv],
+    accountId: process.env[site.accountIdEnv || m.accountIdEnv],
+    siteId: process.env[site.siteIdEnv || m.siteIdEnv],
+  };
+  if (!c.apiKey || !c.accountId || !c.siteId) throw new Error(`Render env vars for ${host(site.domain)} are not set`);
+  return c;
+}
+async function wix(c, method, url, body) {
+  const res = await fetch(WIX + url, { method, headers: { "Content-Type": "application/json", Authorization: c.apiKey, "wix-account-id": c.accountId, "wix-site-id": c.siteId }, body: body ? JSON.stringify(body) : undefined });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`${res.status} ${text.slice(0, 300)}`);
+  return text ? JSON.parse(text) : {};
+}
+const collCache = new Map();
+async function collections(c, key) {
+  const hit = collCache.get(key);
+  if (hit && hit.at > Date.now() - 10 * 60 * 1000) return hit.list;
+  const list = (await wix(c, "GET", "/wix-data/v2/collections?paging.limit=200")).collections || [];
+  collCache.set(key, { at: Date.now(), list });
+  return list;
+}
+async function findColl(c, key, name, id) {
+  const list = await collections(c, key);
+  if (id) return list.find((x) => x.id === id) || null;
+  const n = norm(name);
+  return list.find((x) => norm(x.displayName) === n) || list.find((x) => norm(x.id) === n) || null;
+}
+function field(coll, names) {
+  const fs_ = (coll && coll.fields) || [];
+  for (const w of names) {
+    const f = fs_.find((x) => norm(x.displayName) === norm(w) || norm(x.key) === norm(w));
+    if (f) return f;
+  }
+  return null;
+}
+async function queryAll(c, id) {
+  const out = [];
+  for (let offset = 0; offset < 3000; offset += 100) {
+    const r = await wix(c, "POST", "/wix-data/v2/items/query", { dataCollectionId: id, query: { paging: { limit: 100, offset } } });
+    const page = (r.dataItems || []).map((d) => Object.assign({}, d.data || {}, { _id: d.id }));
+    out.push(...page);
+    if (page.length < 100) break;
+  }
+  return out;
+}
+const refId = (v) => (v && typeof v === "object" ? v._id || v.id : v || "");
+
+// the card collection's columns (configured "fields" keys win, like the Biz Cards page)
+const CARD_FIELDS = {
+  name: ["title", "name", "businessname", "business"], image: ["image", "front", "frontimage", "card", "cardfront", "photo"],
+  back: ["backimage", "back", "cardback"], phone: ["phone", "phonenumber", "tel", "mobile"], city: ["city", "town"],
+  region: ["region"], trade: ["trade", "service", "category", "type"], listing: ["listing", "listings"],
+  website: ["website", "web", "url"], active: ["active", "approved", "show"],
+  moreTowns: ["more towns", "moretowns", "extra towns"], moreActive: ["more towns active", "moretownsactive", "more towns paid"],
+};
+function cardMap(site, coll) {
+  const m = {}, cf = site.fields || {};
+  for (const [k, names] of Object.entries(CARD_FIELDS)) {
+    const f = (cf[k] && field(coll, [cf[k]])) || field(coll, names);
+    m[k] = f ? { key: f.key, type: f.type } : null;
+  }
+  return m;
+}
+async function cardSite(key) {
+  const site = SITES().find((s) => s.key === key);
+  if (!site) { const e = new Error("Pick a category."); e.status = 400; throw e; }
+  const c = credsFor(site);
+  const coll = await findColl(c, site.key, site.collectionName, site.collectionId);
+  if (!coll) throw new Error(`collection "${site.collectionName}" not found on ${site.domain}`);
+  return { site, c, coll, map: cardMap(site, coll) };
+}
+
+// simple per-address limits
+const hits = new Map();
+function limited(kind, ip, max, minutes) {
+  const k = kind + "|" + ip, now = Date.now(), list = (hits.get(k) || []).filter((t) => t > now - minutes * 60000);
+  list.push(now); hits.set(k, list);
+  return list.length > max;
+}
+
+// ---------- routes ----------
+router.use(express.json({ limit: "100kb" }));
+
+router.get("/options", async (req, res) => {
+  try {
+    const out = [];
+    for (const site of SITES()) {
+      const cat = { key: site.key, label: site.label, listings: [] };
+      try {
+        const c = credsFor(site);
+        const lc = await findColl(c, site.key, site.listingsCollectionName || "Biz Listings");
+        if (lc) {
+          const rows = await queryAll(c, lc.id);
+          cat.listings = rows.map((r) => ({ id: r._id, name: String(r.title || "").trim(), order: Number.isFinite(Number(r.order)) && r.order !== "" && r.order != null ? Number(r.order) : 9999 }))
+            .filter((l) => l.name && !/^main( page)?$/i.test(l.name)).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name)).map((l) => l.name);
+        }
+      } catch (e) { /* category still offered, just no listing list */ }
+      out.push(cat);
+    }
+    res.set("Cache-Control", "no-store").json({ categories: out, moreTownsLink: CFG().moreTownsLink || "" });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+router.post("/photo", express.raw({ type: ["image/*", "application/octet-stream"], limit: "8mb" }), async (req, res) => {
+  try {
+    if (limited("photo", req.ip, 30, 60)) return res.status(429).json({ error: "Too many pictures for now. Try again later." });
+    const site = SITES().find((s) => s.key === req.query.cat);
+    if (!site) return res.status(400).json({ error: "Pick a category first." });
+    if (!req.body || !req.body.length) return res.status(400).json({ error: "No picture received." });
+    const c = credsFor(site);
+    const mime = /^image\//.test(req.get("content-type") || "") ? req.get("content-type") : "image/jpeg";
+    const fileName = "card-" + Date.now() + "-" + crypto.randomBytes(3).toString("hex") + ".jpg";
+    const up = await wix(c, "POST", "/site-media/v1/files/generate-upload-url", { mimeType: mime, fileName });
+    const put = await fetch(up.uploadUrl + (up.uploadUrl.includes("?") ? "&" : "?") + "filename=" + encodeURIComponent(fileName), { method: "PUT", headers: { "Content-Type": mime }, body: req.body });
+    const text = await put.text();
+    if (!put.ok) throw new Error(`upload ${put.status} ${text.slice(0, 200)}`);
+    const file = JSON.parse(text).file || {};
+    const im = (file.media && file.media.image && file.media.image.image) || {};
+    const id = im.id || file.id;
+    res.json({ image: id ? `wix:image://v1/${id}/${fileName}#originWidth=${im.width || 1400}&originHeight=${im.height || 800}` : file.url });
+  } catch (e) { console.error("[card-tools] photo", e.message); res.status(500).json({ error: "The picture didn't upload. Try again." }); }
+});
+
+router.post("/add", async (req, res) => {
+  try {
+    if (limited("add", req.ip, 5, 60)) return res.status(429).json({ error: "Too many cards from this phone for now. Try again later." });
+    const b = req.body || {};
+    const name = String(b.name || "").trim().slice(0, 100);
+    const phone = digits(b.phone);
+    const city = String(b.city || "").trim(), region = String(b.region || "").trim();
+    const img = (v) => (typeof v === "string" && /^(wix:image:\/\/|https:\/\/)/.test(v) ? v : "");
+    if (!img(b.front)) return res.status(400).json({ error: "Take a picture of the front of your card." });
+    if (!name) return res.status(400).json({ error: "Enter the business name." });
+    if (phone.length !== 10) return res.status(400).json({ error: "Enter a 10-digit phone number." });
+    if (!city) return res.status(400).json({ error: "Pick your town." });
+
+    const target = await cardSite(b.cat);
+
+    // one free card per phone number, in the business's own town (checked across every card category)
+    for (const s of SITES()) {
+      let t; try { t = s.key === target.site.key ? target : await cardSite(s.key); } catch (e) { continue; }
+      if (!t.map.phone) continue;
+      const rows = await queryAll(t.c, t.coll.id);
+      const same = rows.find((r) => digits(r[t.map.phone.key]) === phone);
+      if (!same) continue;
+      const town = t.map.city ? String(same[t.map.city.key] || "") : "";
+      if (town && cityKey(town) !== cityKey(city))
+        return res.status(402).json({ error: `This phone number already has a free card in ${town}. Showing your card in another town is a paid plan.`, plans: true });
+      return res.status(409).json({ error: `This phone number already has a card on Lokaal${town ? " in " + town : ""}. To change it, report the old card as out of date and add the new one, or contact Lokaal.` });
+    }
+
+    const m = target.map, data = {};
+    const set = (k, v) => { if (m[k] && v !== undefined && v !== "") data[m[k].key] = v; };
+    set("name", name);
+    set("image", img(b.front));
+    set("back", img(b.back));
+    set("phone", `(${phone.slice(0, 3)}) ${phone.slice(3, 6)}-${phone.slice(6)}`);
+    set("city", city);
+    set("region", region);
+    set("trade", String(b.trade || "").trim().slice(0, 80));
+    set("website", String(b.website || "").trim().slice(0, 200));
+    if (m.active) data[m.active.key] = CFG().newCardsActive !== false;
+    // upgrade: extra towns are saved now, and show once "More Towns Active" is ticked (after the plan is paid)
+    const extra = (Array.isArray(b.moreTowns) ? b.moreTowns : []).map((t) => String(t).trim()).filter((t) => t && cityKey(t) !== cityKey(city)).slice(0, 20);
+    if (extra.length) {
+      if (!m.moreTowns) return res.status(500).json({ error: "More towns isn't set up yet — pick the free listing for now." });
+      data[m.moreTowns.key] = extra.join(", ");
+      if (m.moreActive) data[m.moreActive.key] = false;
+    }
+    if (m.listing && b.listing) {
+      if (String(m.listing.type || "").toUpperCase().includes("REFERENCE")) {
+        const lc = await findColl(target.c, target.site.key, target.site.listingsCollectionName || "Biz Listings");
+        const row = lc ? (await queryAll(target.c, lc.id)).find((r) => norm(r.title) === norm(b.listing)) : null;
+        if (row) data[m.listing.key] = String(m.listing.type).toUpperCase().includes("MULTI") ? [row._id] : row._id;
+      } else data[m.listing.key] = String(b.listing).slice(0, 80);
+    }
+    const out = await wix(target.c, "POST", "/wix-data/v2/items", { dataCollectionId: target.coll.id, dataItem: { data } });
+    res.json({ ok: true, id: out.dataItem && out.dataItem.id, live: !m.active || CFG().newCardsActive !== false, moreTowns: extra, upgradeLink: extra.length ? CFG().moreTownsLink || "" : "" });
+  } catch (e) { console.error("[card-tools] add", e.message); res.status(e.status || 500).json({ error: e.status ? e.message : "Saving didn't work. Try again." }); }
+});
+
+// "Report this card": saved to one "Card Reports" collection (on Home1) for you to review
+router.post("/report", async (req, res) => {
+  try {
+    if (limited("report", req.ip, 5, 60)) return res.status(429).json({ error: "Thanks — we already got your reports. Try again later." });
+    const b = req.body || {};
+    const reason = String(b.reason || "").slice(0, 60);
+    if (!reason || !b.card) return res.status(400).json({ error: "Pick a reason." });
+    const t = await cardSite(b.cat);
+    let card = {};
+    try { card = (await wix(t.c, "GET", `/wix-data/v2/items/${encodeURIComponent(b.card)}?dataCollectionId=${encodeURIComponent(t.coll.id)}`)).dataItem.data || {}; } catch (e) {}
+    const cfg = CFG();
+    const rsite = { key: "reports", domain: cfg.reportsDomain };
+    const rc = credsFor(rsite);
+    const coll = await findColl(rc, "reports:" + cfg.reportsDomain, cfg.reportsCollection);
+    if (!coll) return res.status(500).json({ error: "Reports aren't set up yet." });
+    const val = (k) => (t.map[k] ? card[t.map[k].key] : "");
+    const want = {
+      title: [["title"], String(val("name") || "Business card")], reason: [["reason"], reason],
+      note: [["note", "details", "comment"], String(b.note || "").slice(0, 500)], phone: [["phone"], String(val("phone") || "")],
+      town: [["town", "city"], String(val("city") || "")], category: [["category"], t.site.label || t.site.key],
+      cardId: [["card id", "cardid", "card"], String(b.card)], site: [["site", "domain"], t.site.domain],
+      link: [["link", "card link"], `https://storemap-2g9i.onrender.com/bizcards?cat=${encodeURIComponent(t.site.key)}&card=${encodeURIComponent(b.card)}`],
+    };
+    const data = {};
+    for (const [names, v] of Object.values(want)) { const f = field(coll, names); if (f && v) data[f.key] = v; }
+    await wix(rc, "POST", "/wix-data/v2/items", { dataCollectionId: coll.id, dataItem: { data } });
+    res.json({ ok: true });
+  } catch (e) { console.error("[card-tools] report", e.message); res.status(e.status || 500).json({ error: e.status ? e.message : "The report didn't go through. Try again." }); }
+});
+
+router.get("/debug", async (req, res) => {
+  const out = { cards: {}, reports: {} };
+  for (const s of SITES()) {
+    try { const t = await cardSite(s.key); out.cards[s.key] = { domain: s.domain, collection: t.coll.displayName || t.coll.id, columns: Object.fromEntries(Object.entries(t.map).map(([k, v]) => [k, v ? v.key : null])) }; }
+    catch (e) { out.cards[s.key] = { domain: s.domain, error: e.message }; }
+  }
+  try {
+    const cfg = CFG(), rc = credsFor({ domain: cfg.reportsDomain });
+    const coll = await findColl(rc, "reports:" + cfg.reportsDomain, cfg.reportsCollection);
+    out.reports = coll ? { domain: cfg.reportsDomain, collection: coll.displayName, columns: (coll.fields || []).map((f) => f.displayName || f.key) } : { error: `make a "${cfg.reportsCollection}" collection on ${cfg.reportsDomain}` };
+  } catch (e) { out.reports = { error: e.message }; }
+  res.set("Cache-Control", "no-store").json(out);
+});
+
+module.exports = router;
