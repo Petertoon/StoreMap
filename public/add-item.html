@@ -72,6 +72,15 @@
   .done h2{font-size:22px;letter-spacing:0;color:var(--text);margin:0 0 6px}
   .done p{color:var(--muted);margin:0 0 16px}
   .opt{font-weight:600;color:#9a9d96}
+  .newstore{display:block;width:100%;margin-top:14px;border:0;background:none;color:var(--muted);font-size:15px;text-align:center}
+  .newstore b{color:#3f7d1f}
+  .wantweb{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:12px;border:1.5px solid var(--line);border-left:4px solid var(--gold);border-radius:14px;background:#fffdf7;font-size:14px;line-height:1.45;cursor:pointer}
+  .wantweb.on{border-color:var(--gold);background:#fffaf0}
+  .wantweb input{flex:0 0 auto;width:20px;height:20px;margin-top:1px;accent-color:#c9a64a}
+  .shot{position:relative;aspect-ratio:2/1;border-radius:14px;background:var(--soft);border:1.5px dashed var(--line);display:flex;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-weight:800;font-size:13px;overflow:hidden;cursor:pointer}
+  .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .shot .spin{position:absolute;inset:0;background:#fff9;display:flex;align-items:center;justify-content:center;color:var(--green)}
+  .bigcode{font-size:44px;font-weight:900;letter-spacing:8px;color:var(--dk);background:#f6fbef;border:2px dashed var(--lime);border-radius:18px;padding:14px;margin:8px 0}
   .chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--muted)}
   .chk input{width:20px;height:20px;accent-color:#3f7d1f}
 </style>
@@ -93,6 +102,47 @@
     <label class="chk"><input type="checkbox" id="remember" checked> Remember on this phone</label>
     <div style="margin-top:12px"><button class="big dark" id="go">Continue</button></div>
     <div id="signinMsg"></div>
+    <button class="newstore" id="toSignup">New store? <b>Sign up and get your code ›</b></button>
+  </div>
+
+  <!-- NEW STORE SIGN-UP -->
+  <div class="card hide" id="signup">
+    <h2>SIGN UP YOUR <span>STORE</span></h2>
+    <div style="font-size:15px;line-height:1.45">Get your store code right now and start adding items. Your store shows on Lokaal <b>24 hours</b> after you sign up, after a quick review.</div>
+    <label class="f" for="suName">Store name</label>
+    <input class="t" id="suName" maxlength="100" placeholder="e.g. Seminole Hardware">
+    <label class="f" for="suPhone">Store phone</label>
+    <input class="t" id="suPhone" type="tel" inputmode="tel" placeholder="(432) 555-1234">
+    <label class="f" for="suAddr">Street address</label>
+    <input class="t" id="suAddr" maxlength="200" placeholder="e.g. 210 S Main St">
+    <div class="two" style="margin-top:0">
+      <div><label class="f" for="suRegion">Region</label><select id="suRegion"></select></div>
+      <div><label class="f" for="suCity">Town</label><select id="suCity"></select></div>
+    </div>
+    <label class="f" for="suHours">Hours <span class="opt">(optional)</span></label>
+    <input class="t" id="suHours" maxlength="200" placeholder="e.g. Mon–Fri 8–6, Sat 8–2">
+    <label class="f" for="suOwner">Your name <span class="opt">(optional)</span></label>
+    <input class="t" id="suOwner" maxlength="80" placeholder="Owner or manager">
+    <label class="f" for="suEmail">Email <span class="opt">(optional)</span></label>
+    <input class="t" id="suEmail" type="email" inputmode="email" maxlength="120" placeholder="you@email.com">
+    <label class="f" for="suWeb">Website <span class="opt">(optional)</span></label>
+    <input class="t" id="suWeb" type="url" inputmode="url" maxlength="200" placeholder="www.yourstore.com">
+    <label class="wantweb" id="suWantBox"><input type="checkbox" id="suWant"><span><b>No website? We'll build one for you.</b> Check this box and Lokaal will contact you with options. No obligation.</span></label>
+    <label class="f">Storefront photo <span class="opt">(optional)</span></label>
+    <div class="shot" id="suShot">📸 <span>Tap to add a picture of your store</span></div>
+    <input type="file" id="suFile" accept="image/*" class="hide">
+    <div id="signupMsg"></div>
+    <div style="margin-top:12px"><button class="big" id="suGo">Sign up &amp; get my code</button></div>
+    <button class="newstore" id="toSignin">Already have a code? <b>Enter it here ›</b></button>
+  </div>
+
+  <!-- the new code -->
+  <div class="card hide" id="codeCard" style="text-align:center">
+    <h2 style="text-align:left">YOU'RE <span>SIGNED UP</span></h2>
+    <div style="font-size:15px;color:var(--muted)">Your store code</div>
+    <div class="bigcode" id="newCode"></div>
+    <div style="font-size:14px;line-height:1.45;margin:8px 0 14px">Write it down — you and your employees use it to add items.<br><span id="liveWhen"></span></div>
+    <button class="big" id="startAdding">Start adding items</button>
   </div>
 
   <!-- STEP 2: the item -->
@@ -385,8 +435,65 @@
     meter(); showForm(); window.scrollTo(0,0);
   };
 
+  // ---------- new store sign-up ----------
+  var SU = { photo:"", meta:{} };
+  function showSignup(on){ $("signin").classList.toggle("hide", on); $("signup").classList.toggle("hide", !on); window.scrollTo(0,0); if (on) loadTowns(); }
+  $("toSignup").onclick = function(){ showSignup(true); };
+  $("toSignin").onclick = function(){ showSignup(false); };
+  $("suWant").onchange = function(){ $("suWantBox").classList.toggle("on", this.checked); };
+  function loadTowns(){
+    if (Object.keys(SU.meta).length) return;
+    var saved = {}; try { saved = JSON.parse(localStorage.getItem("lokaalArea")||"{}") || {}; } catch(e){}
+    fetch("/api/search/meta").then(function(r){ return r.json(); }).then(function(d){
+      SU.meta = d.regions || {};
+      var regs = Object.keys(SU.meta).sort();
+      $("suRegion").innerHTML = '<option value="">Pick…</option>' + regs.map(function(r){ return '<option>'+esc(r)+'</option>'; }).join("");
+      if (regs.length === 1) $("suRegion").value = regs[0]; else if (saved.region && SU.meta[saved.region]) $("suRegion").value = saved.region;
+      fillSuTowns(q.get("city") || saved.city);
+    }).catch(function(){});
+  }
+  $("suRegion").onchange = function(){ fillSuTowns(); };
+  function fillSuTowns(pick){
+    var t = SU.meta[$("suRegion").value] || [];
+    $("suCity").innerHTML = '<option value="">Pick…</option>' + t.map(function(x){ return '<option>'+esc(x)+'</option>'; }).join("");
+    if (pick && t.indexOf(pick) >= 0) $("suCity").value = pick;
+  }
+  $("suShot").onclick = function(){ $("suFile").click(); };
+  $("suFile").onchange = function(){
+    var f = this.files && this.files[0]; this.value = ""; if (!f) return;
+    SU.photo = ""; SU.up = true;
+    $("suShot").innerHTML = '<img src="'+esc(URL.createObjectURL(f))+'" alt=""><span class="spin">Uploading…</span>';
+    shrink(f).then(function(blob){ return fetch(API+"/photo?cat="+encodeURIComponent(CAT),{method:"POST",headers:{"Content-Type":"image/jpeg"},body:blob}); })
+      .then(function(r){ return r.json().then(function(d){ if(!r.ok) throw new Error(d.error); return d; }); })
+      .then(function(d){ SU.photo = d.image; var sp = $("suShot").querySelector(".spin"); if (sp) sp.remove(); })
+      .catch(function(){ $("suShot").innerHTML = '📸 <span>Didn’t upload — tap to try again</span>'; })
+      .then(function(){ SU.up = false; });
+  };
+  $("suGo").onclick = function(){
+    msg("signupMsg");
+    var phone = $("suPhone").value.replace(/\D/g,"").replace(/^1(?=\d{10}$)/,"");
+    if (!$("suName").value.trim()) { msg("signupMsg","err","Enter your store's name."); return; }
+    if (phone.length !== 10) { msg("signupMsg","err","Enter a 10-digit phone number."); return; }
+    if (!$("suAddr").value.trim()) { msg("signupMsg","err","Enter your store's street address."); return; }
+    if (!$("suCity").value) { msg("signupMsg","err","Pick your town."); return; }
+    if (SU.up) { msg("signupMsg","info","Wait for the picture to finish uploading."); return; }
+    $("suGo").disabled = true; $("suGo").textContent = "Signing up…";
+    post("/signup",{ cat:CAT, name:$("suName").value.trim(), phone:phone, address:$("suAddr").value.trim(), region:$("suRegion").value, city:$("suCity").value,
+      hours:$("suHours").value.trim(), owner:$("suOwner").value.trim(), email:$("suEmail").value.trim(), website:$("suWeb").value.trim(),
+      wantsWebsite:$("suWant").checked, photo:SU.photo }).then(function(d){
+      $("signup").classList.add("hide"); $("codeCard").classList.remove("hide");
+      $("newCode").textContent = d.code;
+      $("liveWhen").textContent = "Your store shows on Lokaal " + d.goesLive + ", after a quick review.";
+      $("code").value = d.code; ls("lokaalStoreCode:"+CAT, d.code);
+      window.scrollTo(0,0);
+    }).catch(function(e){ msg("signupMsg","err",esc(e.message)); })
+      .then(function(){ $("suGo").disabled = false; $("suGo").textContent = "Sign up & get my code"; });
+  };
+  $("startAdding").onclick = function(){ $("codeCard").classList.add("hide"); $("signin").classList.remove("hide"); signIn(); };
+
   // signed in before on this phone: go straight in
-  if (CAT && savedCode) signIn();
+  if (q.get("signup") === "1") showSignup(true);
+  else if (CAT && savedCode) signIn();
 })();
 </script>
 </body>
