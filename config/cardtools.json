@@ -2,5 +2,7 @@
   "reportsDomain": "lokaalhome1.com",
   "reportsCollection": "Card Reports",
   "newCardsActive": true,
+  "websiteRequestsCollection": "Website Requests",
+  "notifyEmail": "lokaalapp@gmail.com",
   "moreTownsLink": "https://www.lokaalhome1.com/pricing-plans/list"
 }
