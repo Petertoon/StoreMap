@@ -205,6 +205,8 @@
     .small-card b { font-size: 15px; font-weight: 800; line-height: 1.15; }
     .small-card small { font-size: 12px; color: #aab0a8; line-height: 1.3; }
     .small-card.off { opacity: .45; cursor: default; }
+    .small-card.wide { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 12px; }
+    .small-card.wide span:last-child { display: flex; flex-direction: column; gap: 2px; }
     .dir-top { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
     .dir-top .back { margin: 4px 0; }
     .map-view { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 20px; background: var(--cream); color: #1d1d1d;
@@ -361,6 +363,7 @@
     <div class="owner-row">
       <a class="small-card" id="card-additem"><span class="ic"><svg><use href="#i-plus"/></svg></span><b>Add an Item</b><small id="additem-text">Put one of your products on this page</small></a>
       <a class="small-card" id="card-plans"><span class="ic gold"><svg><use href="#i-star"/></svg></span><b>Get More Items</b><small id="plans-text">25 items free · buy a plan for more</small></a>
+      <a class="small-card wide" id="card-signup"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6"/></svg></span><span><b>New Store? Sign Up</b><small id="signup-text">Get your store code online in a minute</small></span></a>
     </div>
   </div>
 
@@ -522,6 +525,7 @@
       }
       ownerCard("card-additem", "additem-text", ADD_ITEM_URL, "Put one of your products on this page");
       ownerCard("card-plans", "plans-text", PLANS_PATH, "25 items free · buy a plan for more");
+      ownerCard("card-signup", "signup-text", ADD_ITEM_URL + "?signup=1", "Get your store code online in a minute");
     }
     function ownerCard(id, textId, path, text) {
       const el = $(id);
@@ -613,11 +617,11 @@
       if (url) openInPage(url);
     }));
     // Add an Item is on this same server, so it opens as a normal page (the camera works there)
-    $("card-additem").addEventListener("click", (e) => {
+    ["card-additem", "card-signup"].forEach((id) => $(id).addEventListener("click", (e) => {
       e.preventDefault();
-      const url = $("card-additem").getAttribute("href");
+      const url = $(id).getAttribute("href");
       if (url) location.href = url;
-    });
+    }));
     $("prod-back").addEventListener("click", () => history.back());
 
     // The Wix phone layout is 320px wide. Inside a frame the phone doesn't zoom it,
