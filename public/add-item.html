@@ -261,7 +261,7 @@
     var cats = Object.keys(d.counts.perMain).length;
     $("meter").innerHTML = '<b>'+used+' of '+cap+'</b> item spaces used · '+cats+' of '+L.categories+' categories'+
       '<div class="bar"><i style="width:'+Math.min(100, Math.round(used/cap*100))+'%"></i></div>'+
-      (used >= cap && d.plansLink ? '<div style="margin-top:6px">Full — <a href="'+esc(d.plansLink)+'" target="_blank" rel="noopener">get more items ›</a></div>' : "");
+      (used >= cap && d.plansLink ? '<div style="margin-top:6px">Full — <a href="'+esc(d.plansLink)+'" target="_blank" rel="noopener">add 5 more items for $5/mo ›</a></div>' : '<div style="margin-top:4px">First 25 items free · more: 5 items for $5/mo</div>');
   }
 
   // Category = main categories (grouped by department); Subcategory = the small ones under the picked category
