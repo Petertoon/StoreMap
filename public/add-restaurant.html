@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Add Your Restaurant — Lokaal</title>
+<style>
+  :root{--bg:#f7f6f2;--soft:#f1efe9;--line:#e3e0d8;--green:#1f3d2b;--text:#1c2a20;--muted:#6b6f68;
+        --dk:#1a1d22;--dk2:#23272e;--lime:#8bc34a;--gold:#c9a64a;--red:#b3402f;--shadow:0 2px 14px rgba(20,35,25,.08)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg)}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--text)}
+  .wrap{max-width:560px;margin:0 auto;padding:12px 12px 40px}
+  button,input,select,textarea{font:inherit}
+  button{cursor:pointer}
+  .hide{display:none!important}
+  .back{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 16px 9px 12px;font-weight:800;color:var(--text);text-decoration:none}
+  .banner{display:flex;align-items:center;gap:12px;margin-top:12px;padding:16px;border-radius:22px;background:var(--dk);color:#fff;box-shadow:var(--shadow)}
+  .banner .ic{flex:0 0 46px;height:46px;border-radius:14px;background:var(--lime);color:var(--dk);display:flex;align-items:center;justify-content:center}
+  .banner h1{margin:0;font-size:21px}
+  .banner small{display:block;color:#aab0a8;font-size:13px;margin-top:3px}
+  .free{margin-top:12px;background:#f3f9ea;border:1.5px solid #cfe6b3;border-radius:18px;padding:14px}
+  .free h3{margin:0 0 8px;font-size:12px;letter-spacing:1.6px;color:#2c5414}
+  .free div{display:flex;align-items:center;gap:10px;font-size:15px;padding:4px 0}
+  .free div b{flex:1}.free div span{font-size:12px;font-weight:800;background:var(--lime);color:var(--dk);padding:3px 9px;border-radius:999px}
+  .card{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:var(--shadow)}
+  .card h2{margin:0 0 10px;font-size:13px;letter-spacing:1.6px;color:var(--green)}
+  .card h2 span{color:var(--gold)}
+  label.f{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:12px 0 5px}
+  .opt{font-weight:600;color:#9a9d96}
+  input.t,select,textarea{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:12px;font-size:16px;background:#fff;color:var(--text);outline:none;-webkit-appearance:none}
+  textarea{min-height:76px;resize:vertical}
+  input.t:focus,select:focus,textarea:focus{border-color:var(--lime)}
+  select{background:#fff url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="%231f3d2b" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg>') no-repeat right 14px center;padding-right:38px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .mode{text-align:left;border:2px solid var(--line);background:#fff;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:4px;color:var(--text)}
+  .mode b{font-size:15px}.mode small{font-size:12.5px;color:var(--muted);line-height:1.3}
+  .mode.on{border-color:var(--lime);background:#f6fbef;box-shadow:0 0 0 3px #8bc34a33}
+  .pics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .pic{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:var(--soft);border:1.5px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:800;font-size:12px;text-align:center;cursor:pointer}
+  .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .pic.has{border:0}
+  .pic .n{position:absolute;left:5px;bottom:5px;background:#000a;color:#fff;font-size:11px;padding:2px 7px;border-radius:999px}
+  .pic .x{position:absolute;top:5px;right:5px;width:26px;height:26px;border-radius:50%;border:0;background:#000b;color:#fff}
+  .pic .spin{position:absolute;inset:0;background:#fff9;display:flex;align-items:center;justify-content:center;color:var(--green)}
+  .pic .bad{position:absolute;inset:0;background:#fbe9e6e6;display:flex;align-items:center;justify-content:center;color:#8a2a1c;padding:6px}
+  .wide{aspect-ratio:2/1}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .ghost{border:1.5px solid var(--line);background:var(--soft);border-radius:14px;padding:12px;font-weight:800;color:var(--text)}
+  .tip{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4}
+  .up{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:16px;padding:12px;margin-top:8px;cursor:pointer;background:#fff}
+  .up.on{border-color:var(--gold);background:#fffaf0}
+  .up input{flex:0 0 auto;width:22px;height:22px;margin-top:2px;accent-color:#c9a64a}
+  .up .ui{flex:0 0 40px;height:40px;border-radius:12px;background:var(--dk);color:var(--lime);display:flex;align-items:center;justify-content:center}
+  .up b{display:block;font-size:15px}.up small{display:block;font-size:13px;color:var(--muted);margin-top:2px;line-height:1.35}
+  .still{margin-top:10px;font-size:13px;color:#2c5414;background:#f3f9ea;border-radius:12px;padding:10px 12px}
+  .big{display:flex;align-items:center;justify-content:center;width:100%;border:0;border-radius:16px;padding:15px;font-size:17px;font-weight:800;background:var(--lime);color:var(--dk);text-decoration:none}
+  .big:disabled{opacity:.5}
+  .msg{margin-top:10px;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.4}
+  .msg.err{background:#fbe9e6;color:#8a2a1c;border-left:4px solid var(--red)}
+  .msg.info{background:var(--soft)}
+  .done{text-align:center;padding:26px 16px}
+  .done .ic{width:64px;height:64px;border-radius:50%;background:var(--lime);color:var(--dk);display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+  .done h2{font-size:22px;letter-spacing:0;color:var(--text);margin:0 0 6px}
+  .done p{color:var(--muted);margin:0 0 16px;line-height:1.45}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" id="back" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>Back</a>
+  <div class="banner">
+    <div class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3v8a3 3 0 0 0 6 0V3M7 3v18M17 21V3c-2 1-3 4-3 8h3"/></svg></div>
+    <div><h1 id="title">Add Your Restaurant</h1><small>Your online menu is free on Lokaal</small></div>
+  </div>
+
+  <div class="free">
+    <h3>FREE WITH LOKAAL</h3>
+    <div><b>Online menu on the Lokaal app</b><span>FREE</span></div>
+    <div><b>Drive-through menu</b><span>FREE</span></div>
+    <div><b>Listed in Restaurants near you</b><span>FREE</span></div>
+  </div>
+
+  <div id="form">
+    <div class="card">
+      <h2>WHAT DO YOU <span>NEED?</span></h2>
+      <div class="modes">
+        <button class="mode on" data-mode="new"><b>Add my restaurant</b><small>Snap your menu — we build it free</small></button>
+        <button class="mode" data-mode="up"><b>Already on Lokaal</b><small>Just ask about kitchen upgrades</small></button>
+      </div>
+    </div>
+
+    <div class="card" id="menuCard">
+      <h2>1 · YOUR <span>MENU</span></h2>
+      <div class="btns">
+        <button class="ghost" id="takeBtn">📸 Take photo</button>
+        <button class="ghost" id="pickBtn">🖼 Choose photos</button>
+      </div>
+      <input type="file" id="takeIn" accept="image/*" capture="environment" class="hide">
+      <input type="file" id="pickIn" accept="image/*" multiple class="hide">
+      <div class="pics" id="pics"></div>
+      <div class="tip">One picture per menu page (up to 10). Lay the menu flat in good light so we can read the prices.</div>
+      <label class="f">Picture of your restaurant or food <span class="opt">(optional)</span></label>
+      <div class="pic wide" id="photo">📸 Tap to add</div>
+      <input type="file" id="photoIn" accept="image/*" class="hide">
+    </div>
+
+    <div class="card">
+      <h2><span id="stepN">2</span> · YOUR <span>RESTAURANT</span></h2>
+      <label class="f" for="name">Restaurant name</label>
+      <input class="t" id="name" maxlength="100" placeholder="e.g. Slim's BBQ">
+      <label class="f" for="phone">Phone number</label>
+      <input class="t" id="phone" type="tel" inputmode="tel" placeholder="(432) 555-1234">
+      <div id="newOnly">
+        <label class="f" for="addr">Street address</label>
+        <input class="t" id="addr" maxlength="200" placeholder="e.g. 210 S Main St">
+        <div class="two">
+          <div><label class="f" for="region">Region</label><select id="region"></select></div>
+          <div><label class="f" for="city">Town</label><select id="city"></select></div>
+        </div>
+        <label class="f" for="cuisine">Kind of food <span class="opt">(optional)</span></label>
+        <input class="t" id="cuisine" maxlength="80" placeholder="e.g. BBQ, Mexican, Burgers">
+        <label class="f" for="hours">Hours <span class="opt">(optional)</span></label>
+        <textarea id="hours" maxlength="400" placeholder="e.g. Mon–Sat 11–9, Sun 11–3"></textarea>
+        <label class="f" for="web">Website or online ordering <span class="opt">(optional)</span></label>
+        <input class="t" id="web" type="url" inputmode="url" maxlength="200" placeholder="www.yourrestaurant.com">
+      </div>
+      <label class="f" for="contact">Your name <span class="opt">(optional)</span></label>
+      <input class="t" id="contact" maxlength="80" placeholder="Owner or manager">
+      <label class="f" for="email">Email <span class="opt">(optional)</span></label>
+      <input class="t" id="email" type="email" inputmode="email" maxlength="120" placeholder="you@email.com">
+    </div>
+
+    <div class="card">
+      <h2><span id="stepU">3</span> · KITCHEN <span>UPGRADES</span> <span class="opt" id="upOpt" style="letter-spacing:0">(optional)</span></h2>
+      <label class="up"><input type="checkbox" value="KDS kitchen screen"><span class="ui"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 8h4M7 11h6"/></svg></span>
+        <span><b>Kitchen screen (KDS)</b><small>Orders pop up on a screen in your kitchen — no lost tickets.</small></span></label>
+      <label class="up"><input type="checkbox" value="Kitchen printer"><span class="ui"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/></svg></span>
+        <span><b>Kitchen printer</b><small>Every order prints a ticket in the kitchen automatically.</small></span></label>
+      <label class="up"><input type="checkbox" value="Kiosk"><span class="ui"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="15" rx="2"/><path d="M9 21h6M12 17v4M9 6h6M9 9h6M9 12h3"/></svg></span>
+        <span><b>Ordering kiosk</b><small>Customers order and pay themselves at the counter.</small></span></label>
+      <div class="still">✓ Your online menu and drive-through menu stay <b>free</b> — upgrades are only if you want them.</div>
+      <label class="f" for="notes">Anything else? <span class="opt">(optional)</span></label>
+      <textarea id="notes" maxlength="500" placeholder="Questions, best time to call…"></textarea>
+    </div>
+
+    <div id="msg"></div>
+    <div style="margin-top:12px"><button class="big" id="send">Add my restaurant</button></div>
+  </div>
+
+  <div class="card done hide" id="done">
+    <div class="ic"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></div>
+    <h2 id="doneH">Got it — thank you!</h2>
+    <p id="doneText"></p>
+    <a class="big" href="/restaurants">Back to Restaurants</a>
+  </div>
+</div>
+<script>
+(function(){
+  var API = "/api/card-tools";
+  var q = new URLSearchParams(location.search);
+  var S = { mode: q.get("upgrade") === "1" ? "up" : "new", menu: [], photo: null, meta: {} };
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+  function msg(kind, html){ $("msg").innerHTML = html ? '<div class="msg '+kind+'">'+html+'</div>' : ""; }
+  $("back").onclick = function(e){ e.preventDefault(); if (history.length > 1) history.back(); else location.href = "/restaurants"; };
+
+  // ---------- new restaurant, or already listed (upgrades only) ----------
+  document.querySelectorAll(".mode").forEach(function(b){ b.onclick = function(){ S.mode = b.getAttribute("data-mode"); showMode(); }; });
+  function showMode(){
+    var up = S.mode === "up";
+    document.querySelectorAll(".mode").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-mode") === S.mode); });
+    $("menuCard").classList.toggle("hide", up); $("newOnly").classList.toggle("hide", up);
+    $("stepN").textContent = up ? "1" : "2"; $("stepU").textContent = up ? "2" : "3";
+    $("upOpt").classList.toggle("hide", up);
+    $("title").textContent = up ? "Kitchen Upgrades" : "Add Your Restaurant";
+    $("send").textContent = up ? "Send my request" : "Add my restaurant";
+  }
+  showMode();
+  document.querySelectorAll(".up input").forEach(function(i){ i.onchange = function(){ i.closest(".up").classList.toggle("on", i.checked); }; });
+
+  // ---------- region + town ----------
+  var saved = {}; try { saved = JSON.parse(localStorage.getItem("lokaalArea")||"{}") || {}; } catch(e){}
+  fetch("/api/search/meta").then(function(r){ return r.json(); }).then(function(d){
+    S.meta = d.regions || {};
+    var regs = Object.keys(S.meta).sort();
+    $("region").innerHTML = '<option value="">Pick…</option>' + regs.map(function(r){ return '<option>'+esc(r)+'</option>'; }).join("");
+    if (regs.length === 1) $("region").value = regs[0]; else if (saved.region && S.meta[saved.region]) $("region").value = saved.region;
+    towns(saved.city);
+  }).catch(function(){});
+  $("region").onchange = function(){ towns(); };
+  function towns(pick){
+    var t = S.meta[$("region").value] || [];
+    $("city").innerHTML = '<option value="">Pick…</option>' + t.map(function(x){ return '<option>'+esc(x)+'</option>'; }).join("");
+    if (pick && t.indexOf(pick) >= 0) $("city").value = pick;
+  }
+
+  // ---------- pictures ----------
+  function shrink(file, max){
+    return new Promise(function(ok){
+      var img = new Image();
+      img.onload = function(){
+        var k = Math.min(1, max/Math.max(img.width, img.height));
+        var c = document.createElement("canvas"); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+        c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+        c.toBlob(function(b){ ok(b || file); }, "image/jpeg", 0.88);
+      };
+      img.onerror = function(){ ok(file); };
+      img.src = URL.createObjectURL(file);
+    });
+  }
+  function upload(file, p, max, done){
+    shrink(file, max).then(function(blob){ return fetch(API+"/restaurant-photo",{method:"POST",headers:{"Content-Type":"image/jpeg"},body:blob}); })
+      .then(function(r){ return r.json().then(function(d){ if(!r.ok) throw new Error(d.error); return d; }); })
+      .then(function(d){ p.image = d.image; p.url = d.url; p.state = "done"; done(); })
+      .catch(function(){ p.state = "bad"; done(); });
+  }
+  $("takeBtn").onclick = function(){ $("takeIn").click(); };
+  $("pickBtn").onclick = function(){ $("pickIn").click(); };
+  $("takeIn").onchange = $("pickIn").onchange = function(){
+    Array.prototype.slice.call(this.files || []).forEach(function(f){
+      if (S.menu.length >= 10) return;
+      var p = { local: URL.createObjectURL(f), state: "up" };
+      S.menu.push(p); upload(f, p, 2000, drawMenu);   // menus need to stay readable: keep them bigger
+    });
+    this.value = ""; drawMenu();
+  };
+  function drawMenu(){
+    var h = S.menu.map(function(p, i){
+      return '<div class="pic has"><img src="'+esc(p.local)+'" alt=""><span class="n">Page '+(i+1)+'</span>'+
+        (p.state==="up"?'<span class="spin">Uploading…</span>':'')+(p.state==="bad"?'<span class="bad">Didn’t upload — tap ✕</span>':'')+
+        '<button class="x" data-x="'+i+'">✕</button></div>';
+    }).join("");
+    if (S.menu.length < 10) h += '<div class="pic" id="addPage">+ Page '+(S.menu.length+1)+'</div>';
+    $("pics").innerHTML = h;
+  }
+  $("pics").onclick = function(e){
+    var x = e.target.closest("[data-x]");
+    if (x) { S.menu.splice(+x.getAttribute("data-x"),1); drawMenu(); return; }
+    if (e.target.closest("#addPage")) $("pickIn").click();
+  };
+  drawMenu();
+  $("photo").onclick = function(e){ if (e.target.closest(".x")) { S.photo = null; $("photo").className = "pic wide"; $("photo").innerHTML = "📸 Tap to add"; return; } $("photoIn").click(); };
+  $("photoIn").onchange = function(){
+    var f = this.files && this.files[0]; this.value = ""; if (!f) return;
+    var p = S.photo = { local: URL.createObjectURL(f), state: "up" };
+    var draw = function(){ $("photo").className = "pic wide has"; $("photo").innerHTML = '<img src="'+esc(p.local)+'" alt="">'+(p.state==="up"?'<span class="spin">Uploading…</span>':'')+(p.state==="bad"?'<span class="bad">Didn’t upload — tap ✕</span>':'')+'<button class="x">✕</button>'; };
+    draw(); upload(f, p, 1600, draw);
+  };
+
+  // ---------- send ----------
+  $("send").onclick = function(){
+    msg();
+    var up = S.mode === "up";
+    var phone = $("phone").value.replace(/\D/g,"").replace(/^1(?=\d{10}$)/,"");
+    var wants = Array.prototype.map.call(document.querySelectorAll(".up input:checked"), function(i){ return i.value; });
+    var busy = S.menu.some(function(p){ return p.state === "up"; }) || (S.photo && S.photo.state === "up");
+    var menu = S.menu.filter(function(p){ return p.state === "done"; });
+    if (busy) { msg("info","Wait for the pictures to finish uploading."); return; }
+    if (!up && !menu.length) { msg("err","Add at least one picture of your menu."); return; }
+    if (!$("name").value.trim()) { msg("err","Enter the restaurant's name."); $("name").focus(); return; }
+    if (phone.length !== 10) { msg("err","Enter a 10-digit phone number."); $("phone").focus(); return; }
+    if (!up && !$("addr").value.trim()) { msg("err","Enter your street address."); $("addr").focus(); return; }
+    if (!up && !$("city").value) { msg("err","Pick your town."); return; }
+    if (up && !wants.length) { msg("err","Pick at least one upgrade you'd like to hear about."); return; }
+    $("send").disabled = true; $("send").textContent = "Sending…";
+    fetch(API+"/restaurant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+      alreadyListed: up, name:$("name").value.trim(), phone:phone, address: up ? "" : $("addr").value.trim(), region: up ? "" : $("region").value, city: up ? "" : $("city").value,
+      cuisine:$("cuisine").value.trim(), hours:$("hours").value.trim(), website:$("web").value.trim(), contact:$("contact").value.trim(), email:$("email").value.trim(),
+      notes:$("notes").value.trim(), wants:wants, menu: up ? [] : menu.map(function(p){ return p.image; }), menuUrls: up ? [] : menu.map(function(p){ return p.url; }),
+      photo: S.photo && S.photo.state === "done" ? S.photo.image : "" })})
+      .then(function(r){ return r.json().then(function(d){ if(!r.ok) throw new Error(d.error); return d; }); })
+      .then(function(){
+        $("form").classList.add("hide"); $("done").classList.remove("hide"); window.scrollTo(0,0);
+        $("doneText").textContent = up
+          ? "Lokaal will contact you about the " + wants.join(", ").replace(/, ([^,]*)$/, " and $1") + ". Your online menu stays free."
+          : "Lokaal will build your free online menu from your pictures and add " + $("name").value.trim() + " to Restaurants near you." + (wants.length ? " We'll also contact you about the " + wants.join(", ").replace(/, ([^,]*)$/, " and $1") + "." : "");
+      }).catch(function(e){ msg("err", esc(e.message || "That didn't go through. Try again.")); })
+      .then(function(){ $("send").disabled = false; showMode(); });
+  };
+})();
+</script>
+</body>
+</html>
