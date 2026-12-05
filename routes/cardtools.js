@@ -89,7 +89,7 @@ const CARD_FIELDS = {
   moreTowns: ["more towns", "moretowns", "extra towns"], moreActive: ["more towns active", "moretownsactive", "more towns paid"],
 };
 // looser matches (same as the Biz Cards page reads them), used when no exact column name is found
-const CARD_LOOSE = { city: /^city|town/i, region: /region/i, back: /back/i, website: /web.?site|url$/i, phone: /phone|tel|mobile|cell/i, image: /front|image|photo/i };
+const CARD_LOOSE = { city: /^(?!more|extra)(city|by.?town|town)/i, region: /region/i, back: /back/i, website: /web.?site|url$/i, phone: /phone|tel|mobile|cell/i, image: /front|image|photo/i };
 const CARD_CONFIG_KEYS = { back: "backImage" };
 function cardMap(site, coll) {
   const m = {}, cf = site.fields || {}, fields = (coll && coll.fields) || [];
