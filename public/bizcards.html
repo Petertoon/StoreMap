@@ -95,6 +95,7 @@
   .allbar div{flex:1}
   .allbar b{display:block;font-size:clamp(18px,5.4vw,24px)}
   .allbar small{display:block;font-size:13px;opacity:.9}
+  .card .serves{display:inline-block;margin-top:4px;font-size:11px;font-weight:800;color:#7a5a12;background:#fff4d6;border-radius:999px;padding:2px 8px}
   .owner-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
   .owner{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px;border-radius:18px;background:#1a1d22!important;color:#fff!important;text-decoration:none;box-shadow:0 3px 8px rgba(0,0,0,.25)}
   .owner .oic{width:34px;height:34px;border-radius:10px;background:#8bc34a;color:#1a1d22;display:flex;align-items:center;justify-content:center}
@@ -351,10 +352,14 @@
     return true;
   }
   function areaCards(cat){ return S.cards.filter(function(c){ return (!cat || c.cat === cat) && inArea(c); }); }
+  // a card shown in the picked town only because it paid for extra towns
+  function outOfTown(c){ return !!(S.city && c.city && lc(c.city) !== lc(S.city)); }
+  // home-town businesses first, then businesses from other towns that serve this one
   function sortCards(list){
     return list.slice().sort(function(a,b){
+      var ah = outOfTown(a) ? 1 : 0, bh = outOfTown(b) ? 1 : 0;
       var ao = a.order == null ? 1e9 : a.order, bo = b.order == null ? 1e9 : b.order;
-      return ao - bo || a.name.localeCompare(b.name);
+      return ah - bh || ao - bo || a.name.localeCompare(b.name);
     });
   }
   function areaName(){ return S.city || S.region || "all areas"; }
@@ -425,7 +430,8 @@
     var acts = (c.phone ? '<a class="act" href="tel:'+esc(c.phone)+'">'+PHONE+'Call</a>' : '')
       + '<button class="act alt" data-open="'+esc(c.id)+'">View</button>';
     return '<div class="card"><button class="pic" data-open="'+esc(c.id)+'">'+pic+'</button>'
-      + '<div class="info"><b>'+esc(c.name)+'</b><small>'+esc(c.trade)+(c.city ? ' · '+esc(c.city) : '')+'</small></div>'
+      + '<div class="info"><b>'+esc(c.name)+'</b><small>'+esc(c.trade)+(c.city ? ' · '+esc(c.city) : '')+'</small>'
+      + (outOfTown(c) ? '<span class="serves">Serves '+esc(S.city)+' from '+esc(c.city)+'</span>' : '') + '</div>'
       + '<div class="acts">'+acts+'</div></div>';
   }
   function renderCards(){
