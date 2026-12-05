@@ -257,11 +257,12 @@
     renderPhotos();
   }
   function meter(){
-    var d = S.info, L = d.limits, used = d.counts.total, cap = L.categories * L.itemsPerCategory;
-    var cats = Object.keys(d.counts.perMain).length;
-    $("meter").innerHTML = '<b>'+used+' of '+cap+'</b> item spaces used · '+cats+' of '+L.categories+' categories'+
-      '<div class="bar"><i style="width:'+Math.min(100, Math.round(used/cap*100))+'%"></i></div>'+
-      (used >= cap && d.plansLink ? '<div style="margin-top:6px">Full — <a href="'+esc(d.plansLink)+'" target="_blank" rel="noopener">add 5 more items for $5/mo ›</a></div>' : '<div style="margin-top:4px">First 25 items free · more: 5 items for $5/mo</div>');
+    var d = S.info, L = d.limits, used = d.counts.total;
+    var cats = Object.keys(d.counts.perMain).length, full = cats >= L.categories;
+    var more = d.plansLink ? ' <a href="'+esc(d.plansLink)+'" target="_blank" rel="noopener">get more categories ›</a>' : "";
+    $("meter").innerHTML = '<b>'+cats+' of '+L.categories+'</b> categories used · '+used+' item'+(used===1?'':'s')+' (up to '+L.itemsPerCategory+' in each category)'+
+      '<div class="bar"><i style="width:'+Math.min(100, Math.round(cats/L.categories*100))+'%"></i></div>'+
+      '<div style="margin-top:6px">'+(full ? 'All your categories are in use — you can still add items to them, or'+more : '5 categories free · more with a plan')+'</div>';
   }
 
   // Category = main categories (grouped by department); Subcategory = the small ones under the picked category
