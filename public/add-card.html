@@ -57,6 +57,8 @@
   .towns label.on{border-color:var(--gold);background:#fffaf0}
   .towns input{width:16px;height:16px;accent-color:#c9a64a}
   .towns .rg{width:100%;font-size:12px;font-weight:800;color:var(--muted);letter-spacing:1px;margin-top:4px}
+  .price{margin-top:10px;background:#fffaf0;border:1.5px solid var(--gold);border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.4}
+  .price b{color:#7a5a12}.price s{color:#9a9d96;margin-left:4px}
   .big.gold{background:var(--gold);color:#1a1d22}
   .wantweb{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:12px;border:1.5px solid var(--line);border-left:4px solid var(--gold);border-radius:14px;background:#fffdf7;font-size:14px;line-height:1.45;cursor:pointer}
   .wantweb.on{border-color:var(--gold);background:#fffaf0}
@@ -124,6 +126,8 @@
       <div id="moreWrap" class="hide">
         <label class="f">More towns to show your card in</label>
         <div class="towns" id="towns"></div>
+        <div class="price" id="townPrice"></div>
+        <div class="tip">Serve more towns? Add more for <b>$5/mo</b> each, up to 6 towns for <b>$20/mo</b>, or up to 18 towns in your region for <b>$50/mo</b>. <i>Launch prices — half off.</i></div>
         <div class="tip">Your card goes live in your town now. The extra towns turn on once your upgrade is paid.</div>
       </div>
     </div>
@@ -199,8 +203,23 @@
       h += t.map(function(x){ return '<label class="'+(picked[x]?"on":"")+'"><input type="checkbox" value="'+esc(x)+'"'+(picked[x]?" checked":"")+'>'+esc(x)+'</label>'; }).join("");
     });
     $("towns").innerHTML = h || '<div class="tip">No other towns yet.</div>';
+    townPrice();
   }
-  $("towns").addEventListener("change", function(e){ var l = e.target.closest("label"); if (l) l.classList.toggle("on", e.target.checked); });
+  $("towns").addEventListener("change", function(e){
+    var l = e.target.closest("label"); if (l) l.classList.toggle("on", e.target.checked);
+    var n = document.querySelectorAll("#towns input:checked").length;
+    if (n > 18) { e.target.checked = false; if (l) l.classList.remove("on"); msg("info","Up to 18 extra towns. For more, contact Lokaal for a custom price."); }
+    townPrice();
+  });
+  // the cheapest plan for the towns picked (launch prices; regular price is double)
+  function townPrice(){
+    var n = document.querySelectorAll("#towns input:checked").length, t;
+    if (!n) t = "Pick the towns you want to add.";
+    else if (n <= 3) t = n + " extra town" + (n > 1 ? "s" : "") + ": <b>Extra town × " + n + " = $" + (5*n) + "/mo</b><s>$" + (10*n) + "</s>";
+    else if (n <= 6) t = n + " extra towns: <b>Town package — $20/mo</b><s>$40</s> (up to 6 towns)";
+    else t = n + " extra towns: <b>Region package — $50/mo</b><s>$100</s> (up to 18 towns)";
+    $("townPrice").innerHTML = t;
+  }
   showPlan();
   function fillTowns(pick){
     var towns = S.meta[$("region").value] || [];
