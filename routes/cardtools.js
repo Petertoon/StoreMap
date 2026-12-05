@@ -254,6 +254,72 @@ async function websiteRequest(r) {
   if (bad.length) throw new Error(bad.join(" | "));
 }
 
+// ---------- restaurants: "Add Your Restaurant" + kitchen upgrades (public/add-restaurant.html) ----------
+// Saved to a "Restaurant Sign-ups" collection on Home1 (menu photos included) and emailed if Gmail is set up.
+// Lokaal builds the online menu from the photos, then adds the restaurant to the Restaurants page.
+router.post("/restaurant-photo", express.raw({ type: ["image/*", "application/octet-stream"], limit: "8mb" }), async (req, res) => {
+  try {
+    if (limited("rphoto", req.ip, 40, 60)) return res.status(429).json({ error: "Too many pictures for now. Try again later." });
+    if (!req.body || !req.body.length) return res.status(400).json({ error: "No picture received." });
+    const c = credsFor({ domain: CFG().reportsDomain });
+    const fileName = "menu-" + Date.now() + "-" + crypto.randomBytes(3).toString("hex") + ".jpg";
+    const up = await wix(c, "POST", "/site-media/v1/files/generate-upload-url", { mimeType: "image/jpeg", fileName });
+    const put = await fetch(up.uploadUrl + (up.uploadUrl.includes("?") ? "&" : "?") + "filename=" + encodeURIComponent(fileName), { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: req.body });
+    const text = await put.text();
+    if (!put.ok) throw new Error(`upload ${put.status} ${text.slice(0, 200)}`);
+    const file = JSON.parse(text).file || {};
+    const im = (file.media && file.media.image && file.media.image.image) || {};
+    const id = im.id || file.id;
+    res.json({ image: id ? `wix:image://v1/${id}/${fileName}#originWidth=${im.width || 1400}&originHeight=${im.height || 1800}` : file.url,
+      url: id ? `https://static.wixstatic.com/media/${id}` : file.url });
+  } catch (e) { console.error("[card-tools] restaurant photo", e.message); res.status(500).json({ error: "The picture didn't upload. Try again." }); }
+});
+
+router.post("/restaurant", async (req, res) => {
+  try {
+    if (limited("restaurant", req.ip, 5, 60)) return res.status(429).json({ error: "Too many requests from this phone for now. Try again later." });
+    const b = req.body || {}, cfg = CFG();
+    const s = (v, n) => String(v || "").trim().slice(0, n || 200);
+    const name = s(b.name, 100), phone = digits(b.phone), listed = b.alreadyListed === true;
+    const img = (v) => (typeof v === "string" && /^(wix:image:\/\/|https:\/\/)/.test(v) ? v : "");
+    const menu = (Array.isArray(b.menu) ? b.menu : []).map(img).filter(Boolean).slice(0, 10);
+    const wants = (Array.isArray(b.wants) ? b.wants : []).map((w) => s(w, 40)).filter(Boolean).slice(0, 5);
+    if (!name) return res.status(400).json({ error: "Enter the restaurant's name." });
+    if (phone.length !== 10) return res.status(400).json({ error: "Enter a 10-digit phone number." });
+    if (!listed && !menu.length) return res.status(400).json({ error: "Add at least one picture of your menu." });
+    if (!listed && (!s(b.address) || !s(b.city))) return res.status(400).json({ error: "Enter your address and pick your town." });
+    if (listed && !wants.length) return res.status(400).json({ error: "Pick at least one upgrade." });
+
+    const phoneText = `(${phone.slice(0, 3)}) ${phone.slice(3, 6)}-${phone.slice(6)}`;
+    const rc = credsFor({ domain: cfg.reportsDomain });
+    const coll = await findColl(rc, "reports:" + cfg.reportsDomain, cfg.restaurantSignupsCollection || "Restaurant Sign-ups");
+    if (coll) {
+      const want = {
+        title: [["title", "restaurant", "name"], name], phone: [["phone"], phoneText], address: [["address"], s(b.address)],
+        town: [["town", "city"], s(b.city)], region: [["region"], s(b.region)], cuisine: [["cuisine", "food type", "type"], s(b.cuisine, 80)],
+        hours: [["hours"], s(b.hours, 400)], website: [["website", "online ordering"], s(b.website)], contact: [["contact name", "your name", "owner"], s(b.contact, 80)],
+        email: [["email"], s(b.email, 120)], wants: [["upgrades", "wants", "interested in"], wants.join(", ")],
+        listed: [["already listed", "alreadylisted"], listed], notes: [["notes", "note"], s(b.notes, 500)], status: [["status"], "New"],
+      };
+      const data = {};
+      for (const [names, v] of Object.values(want)) { const f = field(coll, names); if (f && v !== "" && v !== undefined) data[f.key] = v; }
+      const pf = field(coll, ["photo", "image", "restaurant photo"]); if (pf && img(b.photo)) data[pf.key] = img(b.photo);
+      const mf = field(coll, ["menu photos", "menu", "menu pictures", "gallery"]);
+      if (mf && menu.length) data[mf.key] = String(mf.type || "").toUpperCase().includes("GALLERY") ? menu.map((src, i) => ({ type: "image", src, title: `${name} menu page ${i + 1}` })) : menu[0];
+      await wix(rc, "POST", "/wix-data/v2/items", { dataCollectionId: coll.id, dataItem: { data } });
+    }
+    const pics = (Array.isArray(b.menuUrls) ? b.menuUrls : []).filter((u) => /^https:\/\//.test(u)).slice(0, 10);
+    const sent = await sendEmail(listed ? `Kitchen upgrade request: ${name}` : `New restaurant: ${name} (${s(b.city)})`, [
+      listed ? "A restaurant already on Lokaal asked about kitchen upgrades." : "A restaurant asked to be added to Lokaal (free online menu).", "",
+      `Restaurant: ${name}`, `Phone: ${phoneText}`, b.address ? `Address: ${s(b.address)}, ${s(b.city)}` : "", b.cuisine ? `Food: ${s(b.cuisine)}` : "",
+      b.hours ? `Hours: ${s(b.hours, 400)}` : "", b.website ? `Website: ${s(b.website)}` : "", b.contact ? `Contact: ${s(b.contact)}` : "", b.email ? `Email: ${s(b.email)}` : "",
+      wants.length ? `Interested in: ${wants.join(", ")}` : "Upgrades: none for now", b.notes ? `Notes: ${s(b.notes, 500)}` : "",
+      pics.length ? "\nMenu pictures:\n" + pics.join("\n") : ""].filter(Boolean).join("\n")).catch((e) => { console.error("[card-tools] restaurant email", e.message); return false; });
+    if (!coll && !sent) return res.status(500).json({ error: "Sign-ups aren't set up yet. Please call Lokaal." });
+    res.json({ ok: true });
+  } catch (e) { console.error("[card-tools] restaurant", e.message); res.status(500).json({ error: "That didn't go through. Try again." }); }
+});
+
 // "Report this card": saved to one "Card Reports" collection (on Home1) for you to review
 router.post("/report", async (req, res) => {
   try {
@@ -297,6 +363,8 @@ router.get("/debug", async (req, res) => {
     out.websiteRequests = { collection: wr ? wr.displayName : `make a "${cfg.websiteRequestsCollection || "Website Requests"}" collection on ${cfg.reportsDomain}`,
       email: process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD ? `on, to ${cfg.notifyEmail}` : "off (GMAIL_USER / GMAIL_APP_PASSWORD not set)" };
     try { require.resolve("nodemailer"); } catch (e) { out.websiteRequests.email += " · nodemailer not installed"; }
+    const rs = await findColl(rc, "reports:" + cfg.reportsDomain, cfg.restaurantSignupsCollection || "Restaurant Sign-ups");
+    out.restaurantSignups = rs ? rs.displayName : `make a "${cfg.restaurantSignupsCollection || "Restaurant Sign-ups"}" collection on ${cfg.reportsDomain}`;
     out.reports = coll ? { domain: cfg.reportsDomain, collection: coll.displayName, columns: (coll.fields || []).map((f) => f.displayName || f.key) } : { error: `make a "${cfg.reportsCollection}" collection on ${cfg.reportsDomain}` };
   } catch (e) { out.reports = { error: e.message }; }
   res.set("Cache-Control", "no-store").json(out);
