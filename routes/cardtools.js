@@ -85,12 +85,18 @@ const CARD_FIELDS = {
   back: ["backimage", "back", "cardback"], phone: ["phone", "phonenumber", "tel", "mobile"], city: ["city", "town"],
   region: ["region"], trade: ["trade", "service", "category", "type"], listing: ["listing", "listings"],
   website: ["website", "web", "url"], active: ["active", "approved", "show"],
+  address: ["address", "location", "business address"],
   moreTowns: ["more towns", "moretowns", "extra towns"], moreActive: ["more towns active", "moretownsactive", "more towns paid"],
 };
+// looser matches (same as the Biz Cards page reads them), used when no exact column name is found
+const CARD_LOOSE = { city: /^city|town/i, region: /region/i, back: /back/i, website: /web.?site|url$/i, phone: /phone|tel|mobile|cell/i, image: /front|image|photo/i };
+const CARD_CONFIG_KEYS = { back: "backImage" };
 function cardMap(site, coll) {
-  const m = {}, cf = site.fields || {};
+  const m = {}, cf = site.fields || {}, fields = (coll && coll.fields) || [];
   for (const [k, names] of Object.entries(CARD_FIELDS)) {
-    const f = (cf[k] && field(coll, [cf[k]])) || field(coll, names);
+    const ck = cf[k] || cf[CARD_CONFIG_KEYS[k]];
+    let f = (ck && field(coll, [ck])) || field(coll, names);
+    if (!f && CARD_LOOSE[k]) f = fields.find((x) => CARD_LOOSE[k].test(x.key) || CARD_LOOSE[k].test(x.displayName || "")) || null;
     m[k] = f ? { key: f.key, type: f.type } : null;
   }
   return m;
@@ -190,6 +196,9 @@ router.post("/add", async (req, res) => {
     set("back", img(b.back));
     set("phone", `(${phone.slice(0, 3)}) ${phone.slice(3, 6)}-${phone.slice(6)}`);
     set("city", city);
+    // no City column: the Biz Cards page reads the town from the address, so put the town there
+    if (!m.city && m.address) data[m.address.key] = String(m.address.type || "").toUpperCase() === "ADDRESS"
+      ? { formatted: `${city}, TX`, city, subdivision: "TX", country: "US" } : `${city}, TX`;
     set("region", region);
     set("trade", String(b.trade || "").trim().slice(0, 80));
     set("website", String(b.website || "").trim().slice(0, 200));
