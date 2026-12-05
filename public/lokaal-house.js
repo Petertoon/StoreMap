@@ -91,3 +91,66 @@
   }
   if (document.body) add(); else document.addEventListener("DOMContentLoaded", add);
 })();
+
+/* ---------- Website mode: a top menu like the app's tabs, for computers and phone browsers ----------
+   Shows when the pages are opened as a website (your own web address, or any address with ?web=1 once),
+   and stays hidden inside the Lokaal phone app (which has its own tabs) and inside Wix embeds. */
+(function () {
+  var APP_HOST = "storemap-2g9i.onrender.com";   // the address the phone app uses
+  var TABS = [
+    ["home", "Home", "/home"], ["restaurants", "Restaurants", "/restaurants"], ["stores", "Stores", "/stores"],
+    ["bizcards", "Biz Cards", "/bizcards"], ["community", "Community", "/community"], ["exchange", "Exchange", "/exchange"],
+    ["vehicles", "Vehicles", "/vehicles"], ["equipment", "Equipment", "/equipment"], ["properties", "Properties", "/properties"], ["apps", "Apps & Tools", "/apps"]
+  ];
+  var inFrame = false; try { inFrame = window.top !== window.self; } catch (e) { inFrame = true; }
+  if (inFrame) return;
+  var forced = /[?&]web=1\b/.test(location.search);
+  if (forced) { try { sessionStorage.setItem("lokaalWeb", "1"); } catch (e) {} }
+  var web = forced || location.hostname !== APP_HOST;
+  try { if (sessionStorage.getItem("lokaalWeb") === "1") web = true; } catch (e) {}
+  if (!web) return;
+  var page = (location.pathname.replace(/^\/+|\.html$|\/+$/g, "") || "home").toLowerCase();
+  if (page === "index") page = "home";
+
+  var F = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif";
+  var css = document.createElement("style");
+  css.textContent =
+    "body.lk-web{padding-top:0!important}" +
+    ".lk-nav{position:sticky;top:0;z-index:45;background:#1a1d22;box-shadow:0 2px 12px #0003;width:100vw;margin:0 0 12px calc(50% - 50vw);box-sizing:border-box;padding:0;border:0;border-radius:0}" +
+    ".lk-nav:before,.lk-nav:after,.lk-nav *:before,.lk-nav *:after{display:none!important}" +
+    ".lk-in{max-width:1040px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:0 14px;height:54px;box-sizing:border-box}" +
+    ".lk-brand{display:flex;align-items:center;gap:8px;color:#fff!important;text-decoration:none;font:800 19px/1 " + F + ";flex:0 0 auto;background:none!important;padding:0!important}" +
+    ".lk-brand img{width:34px;height:34px;border-radius:9px;background:#fff;object-fit:contain;display:block}" +
+    ".lk-tabs{display:flex;gap:0;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;height:100%}" +
+    ".lk-tabs::-webkit-scrollbar{display:none}" +
+    ".lk-tab{flex:0 0 auto;display:flex;align-items:center;color:#c9cec6!important;text-decoration:none;font:700 14px/1 " + F + ";padding:3px 10px 0;border-bottom:3px solid transparent;white-space:nowrap;background:none!important}" +
+    ".lk-tab:hover{color:#fff!important}" +
+    ".lk-tab.on{color:#8bc34a!important;border-bottom-color:#8bc34a}" +
+    ".lk-back{display:none!important}" +
+    "@media (max-width:700px){.lk-brand span{display:none}}" +
+    // computer screens: use more of the width, keep pictures a sensible height, open listings as a centered window
+    "@media (min-width:900px){" +
+      "body.lk-web .wrap{max-width:980px!important}" +
+      "body.lk-web .screen{max-width:980px;margin-left:auto;margin-right:auto}" +
+      "body.lk-web>.brand,body.lk-web>.banner{max-width:956px;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box}" +
+      "body.lk-web .tiles{grid-template-columns:repeat(4,1fr)!important}" +
+      "body.lk-web .cuts,body.lk-web .owner-row{grid-template-columns:repeat(3,1fr)!important}" +
+      "body.lk-web .ad,body.lk-web .lkh-on,body.lk-web .house,body.lk-web .hero{aspect-ratio:auto!important;height:240px!important;max-height:240px}" +
+      "body.lk-web .ad img,body.lk-web .hero img{object-fit:cover}" +
+      "body.lk-web .pop{align-items:center!important}" +
+      "body.lk-web .pop .sheet{border-radius:22px!important;max-height:88vh!important}" +
+    "}";
+  document.head.appendChild(css);
+  function add() {
+    if (document.querySelector(".lk-nav")) return;
+    document.body.classList.add("lk-web");
+    var nav = document.createElement("div");
+    nav.className = "lk-nav";
+    nav.innerHTML = '<div class="lk-in"><a class="lk-brand" href="/home"><img src="/home-logo.jpg" alt=""><span>Lokaal</span></a><div class="lk-tabs">' +
+      TABS.map(function (t) { return '<a class="lk-tab' + (t[0] === page ? ' on' : '') + '" href="' + t[2] + '">' + t[1] + '</a>'; }).join("") + '</div></div>';
+    document.body.insertBefore(nav, document.body.firstChild);
+    var on = nav.querySelector(".lk-tab.on"), tabs = nav.querySelector(".lk-tabs");
+    if (on && tabs && on.offsetLeft + on.offsetWidth > tabs.clientWidth) tabs.scrollLeft = on.offsetLeft - 40;
+  }
+  if (document.body) add(); else document.addEventListener("DOMContentLoaded", add);
+})();
