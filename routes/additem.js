@@ -258,9 +258,9 @@ router.post("/save", async (req, res) => {
     const lim = limitsFor(store);
     const mains = Object.keys(use.perMain);
     if (!mains.includes(main) && mains.length >= lim.categories)
-      return res.status(402).json({ error: `Your store already uses ${lim.categories} categories (${mains.join(", ")}). Add another category of 5 items for $5/mo (launch price).`, plans: true });
+      return res.status(402).json({ error: `Your store already uses ${lim.categories} categories (${mains.join(", ")}). Get more categories with a plan: 10 categories for $10/mo, 20 for $19/mo or 40 for $29/mo (launch prices).`, plans: true });
     if ((use.perMain[main] || 0) >= lim.itemsPerCategory)
-      return res.status(402).json({ error: `You already have ${lim.itemsPerCategory} items in ${main}. Add 5 more for $5/mo (launch price).`, plans: true });
+      return res.status(409).json({ error: `${main} already has ${lim.itemsPerCategory} items, the most one category can show. Remove one in the CMS to swap it, or pick a different category.` });
 
     const m = use.map;
     if (b.barcode && m.barcode && use.items.some((it) => String(it[m.barcode] || "") === String(b.barcode)))
