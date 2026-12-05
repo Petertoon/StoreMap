@@ -56,6 +56,7 @@
   .towns label{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:999px;padding:8px 12px;font-size:14px;font-weight:700;background:#fff;cursor:pointer}
   .towns label.on{border-color:var(--gold);background:#fffaf0}
   .towns input{width:16px;height:16px;accent-color:#c9a64a}
+  .towns small.mt{font-size:11px;color:#7a5a12;background:#fff4d6;border-radius:999px;padding:1px 6px}
   .towns .rg{width:100%;font-size:12px;font-weight:800;color:var(--muted);letter-spacing:1px;margin-top:4px}
   .price{margin-top:10px;background:#fffaf0;border:1.5px solid var(--gold);border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.4}
   .price b{color:#7a5a12}.price s{color:#9a9d96;margin-left:4px}
@@ -127,7 +128,7 @@
         <label class="f">More towns to show your card in</label>
         <div class="towns" id="towns"></div>
         <div class="price" id="townPrice"></div>
-        <div class="tip">Serve more towns? Add more for <b>$5/mo</b> each, up to 6 towns for <b>$20/mo</b>, or up to 18 towns in your region for <b>$50/mo</b>. <i>Launch prices — half off.</i></div>
+        <div class="tip">Serve more towns? Add more for <b>$5/mo</b> each, up to 6 towns for <b>$20/mo</b>, or up to 18 towns in your region for <b>$50/mo</b>. Big towns (<span id="metroNames">Midland, Odessa</span>) are <b>$<span id="metroP">15</span>/mo</b> each, on top of any package. <i>Launch prices — half off.</i></div>
         <div class="tip">Your card goes live in your town now. The extra towns turn on once your upgrade is paid.</div>
       </div>
     </div>
@@ -159,6 +160,8 @@
     S.opts = d;
     $("cat").innerHTML = '<option value="">Pick a category…</option>' + (d.categories||[]).map(function(c){ return '<option value="'+esc(c.key)+'">'+esc(c.label)+'</option>'; }).join("");
     if (q.get("cat")) { $("cat").value = q.get("cat"); fillListings(); }
+    if (d.metroTowns && d.metroTowns.length) { $("metroNames").textContent = d.metroTowns.join(", "); $("metroP").textContent = d.metroTownPrice || 15; }
+    fillMore();
   }).catch(function(){ $("cat").innerHTML = '<option value="">Couldn’t load — reload the page</option>'; });
   $("cat").onchange = fillListings;
   function fillListings(){
@@ -200,7 +203,7 @@
       var t = (S.meta[r] || []).filter(function(x){ return x !== $("city").value; });
       if (!t.length) return;
       if (Object.keys(S.meta).length > 1) h += '<div class="rg">'+esc(r.toUpperCase())+'</div>';
-      h += t.map(function(x){ return '<label class="'+(picked[x]?"on":"")+'"><input type="checkbox" value="'+esc(x)+'"'+(picked[x]?" checked":"")+'>'+esc(x)+'</label>'; }).join("");
+      h += t.map(function(x){ return '<label class="'+(picked[x]?"on":"")+'"><input type="checkbox" value="'+esc(x)+'"'+(picked[x]?" checked":"")+'>'+esc(x)+(isMetro(x)?' <small class="mt">$'+((S.opts&&S.opts.metroTownPrice)||15)+'</small>':'')+'</label>'; }).join("");
     });
     $("towns").innerHTML = h || '<div class="tip">No other towns yet.</div>';
     townPrice();
@@ -212,13 +215,21 @@
     townPrice();
   });
   // the cheapest plan for the towns picked (launch prices; regular price is double)
+  // big towns (Midland, Odessa) are priced on their own; packages cover the smaller towns
+  function isMetro(t){ return ((S.opts && S.opts.metroTowns) || []).some(function(m){ return m.toLowerCase() === String(t).toLowerCase(); }); }
   function townPrice(){
-    var n = document.querySelectorAll("#towns input:checked").length, t;
-    if (!n) t = "Pick the towns you want to add.";
-    else if (n <= 3) t = n + " extra town" + (n > 1 ? "s" : "") + ": <b>Extra town × " + n + " = $" + (5*n) + "/mo</b><s>$" + (10*n) + "</s>";
-    else if (n <= 6) t = n + " extra towns: <b>Town package — $20/mo</b><s>$40</s> (up to 6 towns)";
-    else t = n + " extra towns: <b>Region package — $50/mo</b><s>$100</s> (up to 18 towns)";
-    $("townPrice").innerHTML = t;
+    var picked = Array.prototype.map.call(document.querySelectorAll("#towns input:checked"), function(i){ return i.value; });
+    var metro = picked.filter(isMetro), small = picked.length - metro.length, mp = (S.opts && S.opts.metroTownPrice) || 15;
+    var parts = [], total = 0;
+    if (small) {
+      if (small <= 3) { parts.push("Extra town × " + small); total += 5*small; }
+      else if (small <= 6) { parts.push("Town package (up to 6 towns)"); total += 20; }
+      else { parts.push("Region package (up to 18 towns)"); total += 50; }
+    }
+    if (metro.length) { parts.push(metro.join(" + ") + " (big town" + (metro.length > 1 ? "s" : "") + ", $" + mp + " each)"); total += mp*metro.length; }
+    $("townPrice").innerHTML = picked.length
+      ? picked.length + " extra town" + (picked.length > 1 ? "s" : "") + ": " + parts.join(" + ") + " = <b>$" + total + "/mo</b><s>$" + (total*2) + "</s>"
+      : "Pick the towns you want to add.";
   }
   showPlan();
   function fillTowns(pick){
