@@ -137,7 +137,9 @@ router.get("/options", async (req, res) => {
       } catch (e) { /* category still offered, just no listing list */ }
       out.push(cat);
     }
-    res.set("Cache-Control", "no-store").json({ categories: out, moreTownsLink: CFG().moreTownsLink || "" });
+    const cfg = CFG();
+    res.set("Cache-Control", "no-store").json({ categories: out, moreTownsLink: cfg.moreTownsLink || "",
+      metroTowns: cfg.metroTowns || [], metroTownPrice: cfg.metroTownPrice || 15 });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
