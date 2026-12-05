@@ -22,6 +22,11 @@ const debugCollectionsRouter = require("./routes/debug-collections"); // TEMPORA
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// The website address (lokaalapp.com) opens on the home page instead of the store map
+app.get("/", (req, res, next) => {
+  if (/(^|\.)lokaalapp\.com$/i.test(req.hostname)) return res.redirect(302, "/home");
+  next();
+});
 app.use(express.static(path.join(__dirname, "public"), { extensions: ["html"] })); // /stores, /bizcards, /exchange, /vehicles, /equipment, /properties, /community, /restaurants, /apps and /home serve their .html pages
 app.use("/api/stores", storesRouter);
 app.use("/api/bizcards", bizcardsRouter);
