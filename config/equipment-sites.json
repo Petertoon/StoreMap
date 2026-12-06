@@ -2,11 +2,11 @@
   "listingsCollectionName": "Biz Listings",
   "adPage": "Equipment",
   "advertiseText": "Your Equipment Here — Advertise on Lokaal",
-  "advertiseLink": "",
+  "advertiseLink": "https://www.lokaalhome1.com/ad-plans-equipment",
   "listItemLink": "https://www.lokaalhub.com/list-your-equipment",
   "listItemText": "＋ List Your Equipment",
-  "featureLink": "https://www.lokaalhome1.com/pricing-plans/list",
-  "featureText": "★ Advertise / Feature Your Equipment",
+  "featureLink": "https://www.lokaalhome1.com/equipment-plans",
+  "featureText": "★ Feature Your Equipment",
   "regions": {
     "432 Midland rgn": ["Midland", "Odessa", "Andrews", "Seminole", "Wink", "Big Spring", "Monahans", "Kermit", "Stanton", "Lamesa", "Gardendale", "Pecos", "Crane", "McCamey", "Fort Stockton"],
     "806 Lubbock rgn": ["Lubbock", "Levelland", "Brownfield", "Plainview", "Slaton", "Wolfforth", "Shallowater", "Idalou", "Post", "Tahoka", "Littlefield", "Abernathy", "Lorenzo", "Ralls"]
