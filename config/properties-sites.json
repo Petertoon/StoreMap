@@ -2,9 +2,9 @@
   "listingsCollectionName": "Biz Listings",
   "adPage": "Properties",
   "advertiseText": "Your Property Here — Advertise on Lokaal",
-  "advertiseLink": "",
+  "advertiseLink": "https://www.lokaalhome1.com/ad-plans-properties",
   "listPropertyLink": "https://www.lokaalhome1.com/list-your-property",
-  "featureLink": "https://www.lokaalhome1.com/pricing-plans/list",
+  "featureLink": "https://www.lokaalhome1.com/property-plans",
   "mapCenter": [
     32.0,
     -102.1
