@@ -76,6 +76,7 @@
   .newstore b{color:#3f7d1f}
   .wantweb{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:12px;border:1.5px solid var(--line);border-left:4px solid var(--gold);border-radius:14px;background:#fffdf7;font-size:14px;line-height:1.45;cursor:pointer}
   .wantweb.on{border-color:var(--gold);background:#fffaf0}
+  .wantweb a{color:#9a7a20;font-weight:700;white-space:nowrap}
   .wantweb input{flex:0 0 auto;width:20px;height:20px;margin-top:1px;accent-color:#c9a64a}
   .shot{position:relative;aspect-ratio:2/1;border-radius:14px;background:var(--soft);border:1.5px dashed var(--line);display:flex;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-weight:800;font-size:13px;overflow:hidden;cursor:pointer}
   .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -127,7 +128,7 @@
     <input class="t" id="suEmail" type="email" inputmode="email" maxlength="120" placeholder="you@email.com">
     <label class="f" for="suWeb">Website <span class="opt">(optional)</span></label>
     <input class="t" id="suWeb" type="url" inputmode="url" maxlength="200" placeholder="www.yourstore.com">
-    <label class="wantweb" id="suWantBox"><input type="checkbox" id="suWant"><span><b>No website? We'll build one for you.</b> Check this box and Lokaal will contact you with options. No obligation.</span></label>
+    <label class="wantweb" id="suWantBox"><input type="checkbox" id="suWant"><span><b>No website? We'll build one for you.</b> Check this box and Lokaal will contact you with options. No obligation. <a href="https://www.lokaalhome1.com/website-plans" target="_blank" rel="noopener" onclick="event.stopPropagation()">See website plans ›</a></span></label>
     <label class="f">Storefront photo <span class="opt">(optional)</span></label>
     <div class="shot" id="suShot">📸 <span>Tap to add a picture of your store</span></div>
     <input type="file" id="suFile" accept="image/*" class="hide">
