@@ -1,7 +1,7 @@
 {
   "sites": {
-    "shopping": { "domain": "lokaalhome1.com", "itemsCollection": "StoreItems", "category": "Shopping & Gifts", "plansLink": "https://www.lokaalhome1.com/pricing-plans/list" },
-    "home": { "domain": "lokaalhub.com", "itemsCollection": "Import2", "category": "Home & Hardware", "plansLink": "https://www.lokaalhub.com/pricing-plans/list" }
+    "shopping": { "domain": "lokaalhome1.com", "itemsCollection": "StoreItems", "category": "Shopping & Gifts", "plansLink": "https://www.lokaalhome1.com/store-plans" },
+    "home": { "domain": "lokaalhub.com", "itemsCollection": "Import2", "category": "Home & Hardware", "plansLink": "https://www.lokaalhome1.com/store-plans" }
   },
   "storesCollection": "FeaturedStores",
   "subcategoriesCollection": "Subcategories",
