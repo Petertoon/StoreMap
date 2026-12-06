@@ -5,7 +5,9 @@
   "websiteRequestsCollection": "Website Requests",
   "notifyEmail": "lokaalapp@gmail.com",
   "restaurantSignupsCollection": "Restaurant Sign-ups",
-  "moreTownsLink": "https://www.lokaalhome1.com/pricing-plans/list",
+  "moreTownsLink": "https://www.lokaalhome1.com/biz-card-plans",
+  "websitePlansLink": "https://www.lokaalhome1.com/website-plans",
+  "kitchenPlansLink": "https://www.lokaalhome1.com/kitchen-plans",
   "metroTowns": [
     "Midland",
     "Odessa"
