@@ -112,14 +112,18 @@
 
   <!-- sign in -->
   <div class="card" id="signin">
-    <h2>YOUR <span id="whoWord">DEALER</span> CODE</h2>
-    <div style="font-size:15px;line-height:1.45" id="signinText">Enter the code Lokaal gave you. It opens your listings.</div>
+    <h2>ALREADY SIGNED UP? <span>ENTER YOUR CODE</span></h2>
+    <div style="font-size:15px;line-height:1.45" id="signinText">Enter your code to add listings or mark one sold.</div>
     <label class="f" for="code">Code</label>
     <input class="t" id="code" autocomplete="off" inputmode="numeric" enterkeyhint="go" placeholder="e.g. 482193">
     <label class="chk"><input type="checkbox" id="remember" checked> Remember on this phone</label>
     <div style="margin-top:12px"><button class="big dark" id="go">Continue</button></div>
     <div id="signinMsg"></div>
-    <button class="newstore" id="toSignup">New here? <b>Sign up and get your code ›</b></button>
+  </div>
+  <div class="card" id="newCard">
+    <h2>NEW <span id="newWho">DEALER</span>?</h2>
+    <div style="font-size:15px;line-height:1.45">Sign up and get your code in a minute. Your first listing is <b>free</b>.</div>
+    <div style="margin-top:12px"><button class="big" id="toSignup">Sign up &amp; get my code</button></div>
   </div>
 
   <!-- sign up -->
@@ -232,7 +236,7 @@
     return fetch(API+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
       .then(function(r){ return r.json().then(function(d){ if(!r.ok){ var e=new Error(d.error||"Something went wrong"); e.d=d; e.status=r.status; throw e; } return d; }); });
   }
-  function show(id){ ["signin","signup","codeCard","home","form","done"].forEach(function(x){ $(x).classList.toggle("hide", x!==id); }); window.scrollTo(0,0); }
+  function show(id){ ["signin","signup","codeCard","home","form","done"].forEach(function(x){ $(x).classList.toggle("hide", x!==id); }); $("newCard").classList.toggle("hide", id!=="signin"); window.scrollTo(0,0); }
   function wixUrl(v){ var m = String(v||"").match(/^wix:image:\/\/v1\/([^/#]+)/); return m ? "https://static.wixstatic.com/media/"+m[1] : v; }
   var KEY = "lokaalDealerCode:"+TYPE;
 
@@ -243,7 +247,7 @@
     var agent = o.who === "agent";
     $("bTitle").textContent = agent ? "Agent & Owner Listings" : "Dealer Listings";
     $("bSub").textContent = o.label + " · Lokaal";
-    $("whoWord").textContent = agent ? "AGENT" : "DEALER";
+    $("newWho").textContent = agent ? "AGENT OR OWNER" : "DEALER";
     $("suNameLbl").textContent = agent ? "Your name or agency" : "Business name";
     $("suName").placeholder = agent ? "e.g. Smith Realty" : (o.type==="vehicles" ? "e.g. Seminole Motors" : "e.g. Gaines County Equipment");
     $("suText").innerHTML = "Get your code right now and start listing. Your first listing is <b>free</b> — get 5, 15 or 30 spots with a plan. Your listings show on Lokaal <b>"+(o.reviewHours||24)+" hours</b> after you sign up, after a quick review.";
