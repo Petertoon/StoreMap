@@ -194,7 +194,9 @@
   }
   $("regionSel").onchange=function(){region=this.value;city="";store(AREA_KEY,{region:region,city:city});fillArea();render();};
   $("citySel").onchange=function(){city=this.value;store(AREA_KEY,{region:region,city:city});fillArea();render();};
-  function inArea(it){ if(city) return norm(it.city)===norm(city); if(region) return it.region===region; return true; }
+  // a dealer with a 2- or 3-region plan also shows in the regions they picked (it.alsoRegions)
+  function regionOf(c){ var rs=D.regions||{}; for(var r in rs){ if((rs[r]||[]).some(function(x){return norm(x)===norm(c);})) return r; } return ""; }
+  function inArea(it){ var also=it.alsoRegions||[]; if(city) return norm(it.city)===norm(city)||(also.length>0&&also.indexOf(regionOf(city))>=0); if(region) return it.region===region||also.indexOf(region)>=0; return true; }
 
   // ---------- ads ----------
   function adBox(el, spot, ribbon){
