@@ -6,6 +6,7 @@
 // POST /api/add-listing/photo   (image body, x-token)        -> { image }
 // POST /api/add-listing/save    { token, sec, title, ... }   -> { ok, id }
 // POST /api/add-listing/remove  { token, sec, id }           -> { ok }   (sold — frees the spot)
+// POST /api/add-listing/regions { token, regions:[…] }       -> saves the extra regions a dealer picked (plans with 2-3 regions)
 // GET  /api/add-listing/setup                                -> creates the Dealers collection on Home1 if it's missing
 // GET  /api/add-listing/debug                                -> which columns were found (no data shown)
 //
@@ -14,6 +15,10 @@
 // Every listing the tool adds gets the dealer's row ID in a "Dealer ID" text column, so the
 // Vehicles / Equipment / Properties pages can hide a dealer's listings during the 24-hour review
 // and show only as many as their plan allows (see dealerRules at the bottom).
+// Plans: routes/subscriptions.js reads Pricing Plans orders every few minutes. A plan named like
+// "Vehicle Dealer, Lot (15 Spots)" or "… (15 Spots, 2 Regions)" with the Dealer Code typed at checkout
+// sets that dealer's Spots / Regions / Plan (applyDealerPlans below). When the order ends they go back.
+// Spots you type by hand (with Plan left empty) are never changed by this.
 // Settings: config/addlisting.json. The sections and collections come from the *-sites.json files.
 
 const express = require("express");
@@ -85,6 +90,7 @@ const D = {
   phone: ["Phone", "phoneNumber"], email: ["Email"], contact: ["Contact Name", "contact", "ownerName"],
   address: ["Address"], city: ["City", "Town"], region: ["Region"], website: ["Website"],
   spots: ["Spots", "listingSpots"], active: ["Active", "approved"], goesLive: ["Goes Live", "goesLive"],
+  regions: ["Regions", "paidRegions"], extraRegions: ["Extra Regions", "extraRegions"], plan: ["Plan", "planName"], planUntil: ["Plan Until", "planUntil"],
 };
 async function dealersColl() {
   const cfg = CFG();
@@ -102,6 +108,14 @@ function isLive(row, k) {
   return t !== null && t <= Date.now();
 }
 const spotsOf = (row, k) => (k.spots && Number(row[k.spots]) > 0 ? Number(row[k.spots]) : CFG().freeSpots || 1);
+const regionsOf = (row, k) => (k.regions && Number(row[k.regions]) > 1 ? Math.min(10, Number(row[k.regions])) : 1);
+// the extra regions a dealer picked, no more than their plan allows (their home region is always included)
+function extraRegionsOf(row, k) {
+  const home = String((k.region && row[k.region]) || "").trim().toLowerCase();
+  const list = String((k.extraRegions && row[k.extraRegions]) || "").split(/\s*[,;\n]\s*/).map((x) => x.trim()).filter(Boolean)
+    .filter((x, i, a) => x.toLowerCase() !== home && a.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i);
+  return list.slice(0, regionsOf(row, k) - 1);
+}
 
 // ---------- listing columns ----------
 const ROLE = {
@@ -227,6 +241,7 @@ function dealerOut(row, k) {
   return { id: row._id, name: clean(row[k.name], 100), phone: clean(k.phone && row[k.phone], 30), email: clean(k.email && row[k.email], 120),
     contact: clean(k.contact && row[k.contact], 80), city: clean(k.city && row[k.city], 60), region: clean(k.region && row[k.region], 60),
     address: clean(addr && typeof addr === "object" ? addr.formatted : addr, 200), website: clean(k.website && row[k.website], 200), live: isLive(row, k),
+    plan: clean(k.plan && row[k.plan], 120), regions: regionsOf(row, k), extraRegions: extraRegionsOf(row, k),
     goesLive: k.goesLive && dateMs(row[k.goesLive]) ? new Date(dateMs(row[k.goesLive])).toLocaleString("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "" };
 }
 
@@ -410,6 +425,22 @@ router.post("/remove", async (req, res) => {
   } catch (e) { console.error("[add-listing] remove", e.message); res.status(e.status || 500).json({ error: e.status ? e.message : "Removing didn't work. Try again." }); }
 });
 
+router.post("/regions", async (req, res) => {
+  try {
+    const { p, type } = auth(req);
+    const { row, k } = await getDealer(p.dealer);
+    if (!k.extraRegions) return res.status(500).json({ error: "Lokaal needs to add an Extra Regions column first. Please contact Lokaal." });
+    const allowed = Object.keys(type.regions || {});
+    const want = (Array.isArray((req.body || {}).regions) ? req.body.regions : []).map((x) => clean(x, 60)).filter((x) => allowed.includes(x));
+    const max = regionsOf(row, k) - 1;
+    if (want.length > max) return res.status(402).json({ plans: true, error: max ? `Your plan covers ${max} extra region${max > 1 ? "s" : ""}.` : "Showing in more regions comes with a 2- or 3-region plan." });
+    const { c, coll } = await dealersColl();
+    const data = Object.assign({}, row, { [k.extraRegions]: want.join(", ") });
+    await wix(c, "PUT", `/wix-data/v2/items/${encodeURIComponent(row._id)}`, { dataCollectionId: coll.id, dataItem: { id: row._id, data } });
+    res.json({ ok: true, extraRegions: want });
+  } catch (e) { console.error("[add-listing] regions", e.message); res.status(e.status || 500).json({ error: e.status ? e.message : "Saving didn't work. Try again." }); }
+});
+
 // creates the Dealers collection on Home1 if it isn't there yet (only the site owner can read it)
 router.get("/setup", async (req, res) => {
   const cfg = CFG(), domain = cfg.dealersDomain || "lokaalhome1.com", name = cfg.dealersCollection || "Dealers";
@@ -421,11 +452,12 @@ router.get("/setup", async (req, res) => {
       id: name, displayName: name,
       fields: [T("title", "Business Name", "TEXT"), T("dealerCode", "Dealer Code", "TEXT"), T("type", "Type", "TEXT"), T("phone", "Phone", "TEXT"),
         T("email", "Email", "TEXT"), T("contactName", "Contact Name", "TEXT"), T("address", "Address", "TEXT"), T("city", "City", "TEXT"),
-        T("region", "Region", "TEXT"), T("website", "Website", "TEXT"), T("spots", "Spots", "NUMBER"), T("active", "Active", "BOOLEAN"), T("goesLive", "Goes Live", "DATETIME")],
+        T("region", "Region", "TEXT"), T("website", "Website", "TEXT"), T("spots", "Spots", "NUMBER"), T("active", "Active", "BOOLEAN"), T("goesLive", "Goes Live", "DATETIME"),
+        T("plan", "Plan", "TEXT"), T("planUntil", "Plan Until", "DATETIME"), T("regions", "Regions", "NUMBER"), T("extraRegions", "Extra Regions", "TEXT")],
       permissions: { insert: "ADMIN", update: "ADMIN", remove: "ADMIN", read: "ADMIN" },
     } });
     res.json({ ok: true, created: name, on: domain });
-  } catch (e) { res.status(500).json({ ok: false, error: e.message, doItByHand: `In the Home1 CMS make a collection named ${name} with: Business Name (Title), Dealer Code, Type, Phone, Email, Contact Name, Address, City, Region, Website (text), Spots (number), Active (boolean), Goes Live (date and time). Set its permissions so only Admin can read.` }); }
+  } catch (e) { res.status(500).json({ ok: false, error: e.message, doItByHand: `In the Home1 CMS make a collection named ${name} with: Business Name (Title), Dealer Code, Type, Phone, Email, Contact Name, Address, City, Region, Website (text), Spots (number), Active (boolean), Goes Live (date and time), Plan (text), Plan Until (date and time), Regions (number), Extra Regions (text). Set its permissions so only Admin can read.` }); }
 });
 
 router.get("/debug", async (req, res) => {
@@ -457,9 +489,55 @@ async function dealerRules(items) {
     const r = byId[it.dealer];
     if (!r || !isLive(r, k)) return false;
     count[it.dealer] = (count[it.dealer] || 0) + 1;
-    return count[it.dealer] <= spotsOf(r, k);
+    if (count[it.dealer] > spotsOf(r, k)) return false;
+    const also = extraRegionsOf(r, k);
+    if (also.length) it.alsoRegions = also;
+    return true;
   }).concat([]).sort((a, b) => items.indexOf(a) - items.indexOf(b));
+}
+
+// ---------- used by routes/subscriptions.js ----------
+// plans: Map of normalized Dealer Code -> { code, spots, regions, plan, until } from ACTIVE orders.
+// Sets Spots / Regions / Plan / Plan Until on the matching dealer; clears them when the plan has ended.
+// Rows with Plan empty (Spots typed by hand) are left alone. Codes are never written to the report.
+async function applyDealerPlans(plans, rep) {
+  const out = { paidDealers: plans.size, changes: 0, unmatched: 0 };
+  let d;
+  try { d = await dealersColl(); } catch (e) { rep.errors.push("dealers: " + e.message.slice(0, 150)); return out; }
+  const { c, coll, k } = d;
+  if (!k.code || !k.spots || !k.plan) { if (plans.size) rep.errors.push("Dealers needs Dealer Code, Spots and Plan columns for plan purchases"); return out; }
+  const rows = await queryAll(c, coll.id);
+  const seen = new Set();
+  for (const row of rows) {
+    const code = norm(row[k.code]);
+    if (!code) continue;
+    const a = plans.get(code);
+    let next = null;
+    if (a) {
+      seen.add(code);
+      const untilMs = a.until ? dateMs(a.until) : null;
+      if (Number(row[k.spots]) !== a.spots || String(row[k.plan] || "") !== a.plan || (k.regions && regionsOf(row, k) !== (a.regions || 1)) ||
+          (k.planUntil && untilMs !== dateMs(row[k.planUntil]))) {
+        next = Object.assign({}, row, { [k.spots]: a.spots, [k.plan]: a.plan });
+        if (k.regions) next[k.regions] = a.regions || 1;
+        if (k.planUntil) next[k.planUntil] = untilMs ? { $date: new Date(untilMs).toISOString() } : null;
+      }
+    } else if (String(row[k.plan] || "").trim()) {
+      next = Object.assign({}, row, { [k.spots]: null, [k.plan]: "" });
+      if (k.regions) next[k.regions] = null;
+      if (k.planUntil) next[k.planUntil] = null;
+    }
+    if (!next) continue;
+    try {
+      await wix(c, "PUT", `/wix-data/v2/items/${encodeURIComponent(row._id)}`, { dataCollectionId: coll.id, dataItem: { id: row._id, data: next } });
+      out.changes++;
+      rep.changes.push(`DEALER ${clean(row[k.name], 60)} · ${a ? `${a.plan} → ${a.spots} spots${a.regions > 1 ? `, ${a.regions} regions` : ""}` : "plan ended → back to free"}`);
+    } catch (e) { rep.errors.push(`dealer ${clean(row[k.name], 60)}: ${e.message.slice(0, 150)}`); }
+  }
+  for (const code of plans.keys()) if (!seen.has(code)) { out.unmatched++; rep.errors.push(`a dealer plan was paid with a code that matches no dealer (ends …${code.slice(-2)})`); }
+  return out;
 }
 
 module.exports = router;
 module.exports.dealerRules = dealerRules;
+module.exports.applyDealerPlans = applyDealerPlans;
