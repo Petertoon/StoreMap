@@ -168,6 +168,13 @@
       <div class="meter" id="meter"></div>
       <div id="reviewBox"></div>
     </div>
+    <div class="card hide" id="regCard">
+      <h2>MORE <span>REGIONS</span></h2>
+      <div style="font-size:14px;line-height:1.45" id="regText"></div>
+      <div class="secs" id="regList" style="margin-top:10px"></div>
+      <div id="regMsg"></div>
+      <div style="margin-top:10px"><button class="big dark" id="regSave">Save regions</button></div>
+    </div>
     <div class="card">
       <h2>MY <span>LISTINGS</span></h2>
       <div id="myList"></div>
@@ -292,10 +299,11 @@
     var d = S.info, n = d.listings.length;
     $("dName").textContent = d.dealer.name;
     $("dCity").textContent = [d.dealer.city, d.label].filter(Boolean).join(" · ");
-    var plan = d.plansLink ? ' <a href="'+esc(d.plansLink)+'" target="_blank" rel="noopener">Get more spots ›</a>' : "";
+    var plan = d.plansLink ? ' <a href="'+esc(d.plansLink)+'" target="_blank" rel="noopener">Get more spots ›</a><br><small style="color:var(--muted)">Have your code ready: you type it at checkout so your spots switch on by themselves.</small>' : "";
     $("meter").innerHTML = '<b>'+n+' of '+d.spots+'</b> spot'+(d.spots===1?'':'s')+' used'+
       '<div class="bar"><i style="width:'+Math.min(100, Math.round(n/d.spots*100))+'%"></i></div>'+
-      '<div style="margin-top:6px">'+(d.spots<=d.freeSpots ? 'First listing free · 5, 15 or 30 spots with a plan.' : 'When a listing sells, remove it to free the spot.')+plan+'</div>';
+      '<div style="margin-top:6px">'+(d.dealer.plan ? '<b>'+esc(d.dealer.plan)+'</b> · ' : '')+(d.spots<=d.freeSpots ? 'First listing free · 5, 15 or 30 spots with a plan.' : 'When a listing sells, remove it to free the spot.')+plan+'</div>';
+    showRegions();
     $("reviewBox").innerHTML = d.dealer.live ? "" : '<div class="review">⏳ <b>Under review.</b> Your listings show on Lokaal '+(d.dealer.goesLive ? esc(d.dealer.goesLive) : 'after a quick review')+'. You can add them now.</div>';
     $("myList").innerHTML = n ? d.listings.map(function(it){
       return '<div class="lst">'+(it.image?'<img src="'+esc(it.image)+'" alt="">':'<span class="noimg"></span>')+'<div><b>'+esc(it.title)+'</b><small>'+esc([it.secLabel, it.price].filter(Boolean).join(" · "))+'</small></div>'+
@@ -314,6 +322,34 @@
     }).catch(function(e){ if (e.status===401) return expired(e); b.disabled=false; b.textContent="Sold · Remove"; msg("homeMsg","err",esc(e.message)); });
   };
   function expired(e){ show("signin"); msg("signinMsg","err",esc(e.message)); }
+  // ---------- extra regions (2- and 3-region plans) ----------
+  var regPick = [];
+  function showRegions(){
+    var d = S.info, max = (d.dealer.regions || 1) - 1;
+    $("regCard").classList.toggle("hide", max < 1);
+    if (max < 1) return;
+    regPick = (d.dealer.extraRegions || []).slice();
+    $("regText").innerHTML = "Your plan shows your listings in <b>"+(max+1)+" regions</b>. Your home region ("+esc(d.dealer.region||"—")+") is always on — pick "+max+" more:";
+    drawRegions(); msg("regMsg");
+  }
+  function drawRegions(){
+    var d = S.info, home = d.dealer.region;
+    $("regList").innerHTML = Object.keys(d.regions||{}).filter(function(r){ return r !== home; }).map(function(r){
+      return '<button data-reg="'+esc(r)+'" class="'+(regPick.indexOf(r)>=0?'on':'')+'">'+esc(r)+'</button>'; }).join("") || '<div class="tip">No other regions yet.</div>';
+  }
+  $("regList").onclick = function(e){
+    var b = e.target.closest("[data-reg]"); if (!b) return;
+    var r = b.getAttribute("data-reg"), i = regPick.indexOf(r), max = (S.info.dealer.regions||1) - 1;
+    if (i >= 0) regPick.splice(i,1); else { if (regPick.length >= max) regPick.shift(); regPick.push(r); }
+    drawRegions();
+  };
+  $("regSave").onclick = function(){
+    $("regSave").disabled = true;
+    post("/regions",{ token:S.token, regions:regPick }).then(function(d){ S.info.dealer.extraRegions = d.extraRegions; msg("regMsg","ok","Saved. Your listings show in these regions within a few minutes."); })
+      .catch(function(e){ if (e.status===401) return expired(e); msg("regMsg","err",esc(e.message)); })
+      .then(function(){ $("regSave").disabled = false; });
+  };
+
   $("addBtn").onclick = function(){ if (full()) return; openForm(); };
 
   // ---------- add form ----------
