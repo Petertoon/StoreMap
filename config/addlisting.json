@@ -1,0 +1,33 @@
+{
+  "dealersDomain": "lokaalhome1.com",
+  "dealersCollection": "Dealers",
+  "freeSpots": 1,
+  "maxPhotos": 10,
+  "reviewHours": 24,
+  "types": {
+    "vehicles": {
+      "label": "Vehicles",
+      "who": "dealer",
+      "itemWord": "vehicle",
+      "sitesFile": "vehicles-sites.json",
+      "plansLink": "https://www.lokaalhome1.com/vehicle-plans",
+      "backPath": "/vehicles"
+    },
+    "equipment": {
+      "label": "Equipment",
+      "who": "dealer",
+      "itemWord": "piece of equipment",
+      "sitesFile": "equipment-sites.json",
+      "plansLink": "https://www.lokaalhome1.com/equipment-plans",
+      "backPath": "/equipment"
+    },
+    "properties": {
+      "label": "Properties",
+      "who": "agent",
+      "itemWord": "property",
+      "sitesFile": "properties-sites.json",
+      "plansLink": "https://www.lokaalhome1.com/property-plans",
+      "backPath": "/properties"
+    }
+  }
+}
