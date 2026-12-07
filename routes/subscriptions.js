@@ -11,6 +11,10 @@
 //   When the order is canceled or ends, Featured is turned off again.
 //   A listing you feature by hand (Featured on, Featured Until empty) is never turned off by this.
 //
+// DEALER PLANS: Active orders for plans whose name says how many spots, e.g. "Vehicle Dealer, Lot (15 Spots)"
+//   or "… (15 Spots, 2 Regions)" (or listed in config "dealerPlans") -> the Dealer Code typed at checkout
+//   -> that dealer's Spots / Regions / Plan on the Dealers collection (routes/addlisting.js). Codes are never shown here.
+//
 // LISTING CODES: every listing with an empty Listing Code gets the next code for its collection,
 //   e.g. PR-1001, PR-1002 ("prefix" in featuredTargets). Codes you typed yourself are kept.
 //
@@ -89,6 +93,18 @@ function dateMs(v) {
   return isFinite(t) ? t : null;
 }
 
+// how many spots / regions a plan gives: config "dealerPlans": [{ "plan": "...", "spots": 15, "regions": 1 }] wins,
+// otherwise read from the plan name: "(15 Spots)", "30 listings", "2 Regions", "x2". null = not a dealer plan.
+function dealerPlanInfo(name, cfg) {
+  const n = norm(name);
+  const own = (cfg.dealerPlans || []).find((p) => norm(p.plan) === n);
+  if (own) return { spots: Number(own.spots) || 0, regions: Math.max(1, Number(own.regions) || 1) };
+  const m = String(name || "").match(/(\d+)\s*(spots?|listings?|vehicles|units|properties)\b/i);
+  if (!m) return null;
+  const r = String(name).match(/(\d+)\s*regions?\b/i) || String(name).match(/[x×]\s*(\d)\b/i);
+  return { spots: Number(m[1]), regions: r ? Math.max(1, Number(r[1])) : 1 };
+}
+
 async function allOrders(c) {
   const out = [];
   for (let offset = 0; offset < 1000; offset += 50) {
@@ -110,11 +126,32 @@ async function runSync() {
     const c = creds(cfg.registerDomain || "lokaalhome1.com");
     if (c.error) throw new Error(c.error);
 
-    // 1. active Featured orders -> listing codes -> paid-through date
+    // 1. active Featured orders -> listing codes -> paid-through date (dealer plans -> dealerActive)
     const active = new Map(); // normalized code -> { code, until }
+    const dealerActive = new Map(); // normalized Dealer Code -> { spots, regions, plan, until }
     for (const o of await allOrders(c)) {
-      if (!plans.includes(norm(o.planName))) continue;
       if (o.status !== "ACTIVE") continue;
+      const dealerPlan = plans.includes(norm(o.planName)) ? null : dealerPlanInfo(o.planName, cfg);
+      if (dealerPlan) {
+        const subId = o.formData && o.formData.submissionId;
+        if (!subId) { rep.errors.push(`dealer order ${o.id.slice(0, 8)} has no form answers (no Dealer Code)`); continue; }
+        let code = subCache.get(subId);
+        if (code === undefined) {
+          try {
+            const s = await wix(c, "GET", `/form-submission-service/v4/submissions/${subId}`);
+            code = codeFrom(s.submission && s.submission.submissions);
+            subCache.set(subId, code);
+          } catch (e) { rep.errors.push(`form answers for dealer order ${o.id.slice(0, 8)}: ${e.message.slice(0, 120)}`); continue; }
+        }
+        if (!code) { rep.errors.push(`dealer order ${o.id.slice(0, 8)}: Dealer Code left blank`); continue; }
+        const until = (o.currentCycle && o.currentCycle.endedDate) || o.endDate || null;
+        const prev = dealerActive.get(norm(code));
+        // two plans at once (upgrade before the old one ended): the bigger one counts
+        if (!prev || dealerPlan.spots > prev.spots || (dealerPlan.spots === prev.spots && dealerPlan.regions > prev.regions))
+          dealerActive.set(norm(code), { spots: dealerPlan.spots, regions: dealerPlan.regions, plan: o.planName, until });
+        continue;
+      }
+      if (!plans.includes(norm(o.planName))) continue;
       const subId = o.formData && o.formData.submissionId;
       if (!subId) { rep.errors.push(`order ${o.id.slice(0, 8)} has no form answers (no Listing Code)`); continue; }
       let code = subCache.get(subId);
@@ -218,6 +255,9 @@ async function runSync() {
       }
     }
     for (const [code, a] of active) if (!matched.has(code)) rep.errors.push(`Listing Code "${a.code}" is paid for but no listing has it`);
+
+    // 3. dealer and agent plans -> Spots on the Dealers collection
+    rep.dealers = await require("./addlisting").applyDealerPlans(dealerActive, rep);
   } catch (e) { rep.errors.push(e.message); }
   lastRun = { at: rep.at, running: false, report: rep };
   return rep;
