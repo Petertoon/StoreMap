@@ -95,6 +95,7 @@ const ROLES = {
   email: ["selleremail", "agentemail", "email"],
   featured: ["featured"],
   order: ["order"],
+  dealer: ["dealerid"], // set by the Add a Listing tool (routes/addlisting.js)
   // Biz Listings
   page: ["page"],
   adImage: ["adimage"],
@@ -267,6 +268,7 @@ async function load() {
             more,
             link: itemLink(r, src.domain),
             created: toDate(r._createdDate) || 0,
+            dealer: f.dealer ? text(r[f.dealer]) : "",
           });
         }
       } catch (e) { d.errors.push("items: " + e.message); }
@@ -309,7 +311,10 @@ async function load() {
     } catch (e) { d.errors.push("Biz Listings: " + e.message); }
   }
   ads.sort((a, b) => a.order - b.order);
-  return pack(cfg, items, ads, debug);
+  // dealer listings: hidden during the 24-hour review, and no more than the dealer's spots
+  const shown = await require("./addlisting").dealerRules(items);
+  debug.dealerHidden = items.length - shown.length;
+  return pack(cfg, shown, ads, debug);
 }
 
 function pack(cfg, items, ads, debug) {
