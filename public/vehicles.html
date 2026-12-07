@@ -98,6 +98,8 @@
   .row .chev{flex:0 0 18px;color:var(--maroon)}
   .addbtn{display:block;margin-top:14px;text-align:center;text-decoration:none;background:var(--cream);color:var(--maroon);border:3px solid var(--tan);border-radius:14px;padding:11px;font-weight:800}
   .featbtn{background:var(--maroon);color:#fff;border-color:var(--maroon)}
+  .dealbtn{background:#1a1d22;color:#fff;border-color:#1a1d22}
+  .dealbtn small{display:block;font-weight:600;font-size:12px;color:#aab0a8;margin-top:2px}
 
   /* popup */
   .pop{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;justify-content:center;z-index:50}
@@ -235,6 +237,7 @@
   function signupBtns(){
     var su=D.signup||{},h='';
     if(su.list) h+='<a class="addbtn" href="'+esc(su.list)+'" target="_blank" rel="noopener">'+esc(su.listText||"＋ List Your Item")+'</a>';
+    h+='<a class="addbtn dealbtn" href="/add-listing?type=vehicles">🔑 Dealers: Add Your Vehicles<small>First listing free · get your code online</small></a>';
     if(su.feature) h+='<a class="addbtn featbtn" href="'+esc(su.feature)+'" target="_blank" rel="noopener">'+esc(su.featureText||"★ Advertise Here")+'</a>';
     return h;
   }
