@@ -233,6 +233,9 @@
     .btn-map { background: linear-gradient(#2f7d34, #1c5a22); border: 2px solid #1c5a22; }
 
     .group-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+    #tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    #tiles .tile .ph { height: 92px; }
+    #tiles .tile .lbl span { font-size: 15px; }
     .tile { display: flex; flex-direction: column; padding: 0; border-radius: 16px; overflow: hidden; cursor: pointer; text-align: left;
       background: linear-gradient(#fffaf0, #f1e2c6); border: 2px solid #e6d4b4; box-shadow: 0 3px 7px rgba(0,0,0,.25); font-family: inherit; }
     .tile .ph { height: 74px; background: #d8cdb9 center / cover no-repeat; }
@@ -316,7 +319,7 @@
 
   <!-- ================= SCREEN 1: Stores home ================= -->
   <div class="screen show" id="scr-home">
-    <div class="brand" id="brand"><svg><use href="#i-store"/></svg><div><b>Stores</b><i>Business &amp; Home Goods</i></div></div>
+    <div class="brand" id="brand"><svg><use href="#i-store"/></svg><div><b>Stores</b><i>Shops &amp; Markets</i></div></div>
 
     <div class="top-row" id="top-row">
       <div class="select-wrap" id="region-wrap" style="display:none">
@@ -401,7 +404,7 @@
     const ADD_ITEM_URL = "https://storemap-2g9i.onrender.com/add-item"; // the Add an Item tool (scan, photos, details) on this server
     const PLANS_PATH = "https://www.lokaalhome1.com/store-plans"; // Store Plus / Pro / Max plans (all on Home1, the register)
 
-    // The three category tiles. "name" must match the store's category in the CMS.
+    // The four category tiles (2 x 2). "name" must match the store's category in the CMS.
     // "site" is the Wix site whose All Products page lists that category's items ("" = coming soon).
     // "key" is passed to the Wix page as ?cat= (matches CATEGORY_INFO in storeHelpers.js).
     const CATS = [
@@ -409,6 +412,8 @@
         site: "https://www.lokaalhome1.com", image: "bg-home.jpg", tile: "tile-shopping.jpg", tileId: "g-shopping" },
       { key: "home", name: "Home & Hardware", sub: "Home Goods • Hardware • Building Supplies • Tools", icon: "i-hammer",
         site: "https://www.lokaalhub.com", image: "bg-biz.jpg", tile: "tile-home.jpg", tileId: "g-home" },
+      { key: "groceries", name: "Groceries & Meat Markets", sub: "Grocery Stores • Butcher Shops • Fresh Meat • Local Foods", icon: "i-cart",
+        site: "https://www.lokaalhome1.com", image: "tile-groceries.jpg", tile: "tile-groceries.jpg", tileId: "g-groceries" },
       { key: "auto", name: "Auto & Equipment", sub: "Parts • Tires • Equipment • Farm & Ranch", icon: "i-gear",
         site: "", image: "", tile: "tile-auto.jpg", tileId: "g-auto" },
     ];
