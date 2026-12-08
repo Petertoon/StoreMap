@@ -41,7 +41,8 @@ async function loadSite(key, site, dbg) {
   const icoll = await H.collection(c, site.domain, site.itemsCollection);
   const m = H.itemMap(icoll);
   const [stores, items, tree] = await Promise.all([H.queryAll(c, scoll.id), H.queryAll(c, icoll.id), H.categoryTree(c, site.domain)]);
-  const byStore = Object.fromEntries(stores.filter(isLive).map((s) => [s._id, s]));
+  // when two store categories share one site (Shopping & Gifts + Groceries on Home1), each store counts under its own category
+  const byStore = Object.fromEntries(stores.filter(isLive).filter((s) => H.siteKeyOfCategory(s.category, site.domain) === key).map((s) => [s._id, s]));
   const byId = Object.fromEntries(tree.map((r) => [r.id, r]));
   const host = "https://www." + String(site.domain).replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
   // oldest first, so the oldest items keep their free spots (same as the All Products page)
