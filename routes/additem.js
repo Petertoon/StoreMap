@@ -128,7 +128,20 @@ async function categoryTree(c, domain) {
   const coll = await collection(c, domain, CFG().subcategoriesCollection || "Subcategories");
   const rows = await queryAll(c, coll.id);
   return rows.map((r) => ({ id: r._id, title: String(r.title || "").trim(), parent: refId(r.parent), list: String(r.list || "").trim(),
+    category: String(r.category || r.storeCategory || "").trim(),
     order: Number.isFinite(Number(r.order)) && r.order !== null && r.order !== "" ? Number(r.order) : null })).filter((r) => r.title);
+}
+// Two store categories can share one site (Shopping & Gifts and Groceries & Meat Markets on Home1).
+// A main category row's "Category" column says which one it belongs to; blank = the first one set up on that site.
+const normCat = (x) => String(x || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
+function siteKeyOfCategory(catName, domain) {
+  const keys = Object.keys(CFG().sites || {}).filter((k) => bareDomain(CFG().sites[k].domain) === bareDomain(domain));
+  return keys.find((k) => normCat(CFG().sites[k].category) === normCat(catName)) || keys[0];
+}
+function treeFor(tree, siteKey) {
+  const site = CFG().sites[siteKey];
+  const byId = Object.fromEntries(tree.map((r) => [r.id, r]));
+  return tree.filter((r) => { const top = topOf(r.id, byId) || r; return siteKeyOfCategory(top.category, site.domain) === siteKey; });
 }
 function topOf(rowId, byId) {
   let r = byId[rowId], guard = 0;
@@ -182,7 +195,7 @@ router.post("/login", async (req, res) => {
       store: { id: store._id, name: store.title || "Your store", city: store.city || "" },
       category: site.category, plansLink: site.plansLink || "",
       limits: limitsFor(store), counts: { total: use.total, perMain: use.perMain },
-      categories: tree, maxPhotos: cfg.maxPhotos || 5,
+      categories: treeFor(tree, req.body.cat), maxPhotos: cfg.maxPhotos || 5,
     });
   } catch (e) { console.error("[add-item] login", e.message); res.status(500).json({ error: "Couldn't check the code right now. Try again in a minute." }); }
 });
@@ -251,7 +264,7 @@ router.post("/save", async (req, res) => {
     const store = (sr.dataItem && sr.dataItem.data) || {};
     const tree = await categoryTree(c, site.domain);
     const byId = Object.fromEntries(tree.map((r) => [r.id, r]));
-    const sub = byId[String(b.subcategory || "")];
+    const sub = treeFor(tree, p.cat).find((r) => r.id === String(b.subcategory || ""));
     if (!sub) return res.status(400).json({ error: "Pick a category for the item." });
     const main = topOf(sub.id, byId).title;
     const use = await storeUsage(c, site, p.store, tree);
@@ -391,4 +404,4 @@ router.get("/debug", async (req, res) => {
 });
 
 module.exports = router;
-module.exports.helpers = { CFG, creds, collection, fieldKey, queryAll, itemMap, categoryTree, topOf, refId, limitsFor };
+module.exports.helpers = { CFG, creds, collection, fieldKey, queryAll, itemMap, categoryTree, topOf, refId, limitsFor, siteKeyOfCategory };
