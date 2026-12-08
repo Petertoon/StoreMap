@@ -253,3 +253,8 @@ details{background:var(--lk-dk2)!important;border:1px solid var(--lk-dkline)!imp
 .sheet .meta a{color:#fff!important}
 .sheet .big{border-color:var(--lk-dkline)!important}
 .sheet .close{border:1px solid var(--lk-dkline)!important;color:#fff!important;background:var(--lk-dk2)!important}
+
+/* tile words and icons: dark green on the white tiles, lime on the selected (dark) tile —
+   overrides page colors like the white text on Equipment "For Sale" / Properties "Residential" */
+.tile:not(.on) b,.tile:not(.on) svg{color:var(--lk-green)!important}
+.tile.on b,.tile.on svg,.tile.on span{color:var(--lk-lime)!important}
