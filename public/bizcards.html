@@ -208,7 +208,7 @@
     </button>
     <div class="owner-row">
       <a class="owner" id="addCardBtn" href="/add-card"><span class="oic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><b>Add Your Business Card</b><small>Free in your town · or upgrade</small></a>
-      <a class="owner" id="buyAdBtn" href="https://www.lokaalhome1.com/pricing-plans/list" target="_blank" rel="noopener"><span class="oic gold"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15 9a3 3 0 0 1 0 6M18 6a7 7 0 0 1 0 12"/></svg></span><b>Buy an Ad</b><small>Put your business in the picture spot</small></a>
+      <a class="owner" id="buyAdBtn" href="https://www.lokaalhome1.com/ad-plans-bizcards" target="_blank" rel="noopener"><span class="oic gold"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15 9a3 3 0 0 1 0 6M18 6a7 7 0 0 1 0 12"/></svg></span><b>Buy an Ad</b><small>Put your business in the picture spot</small></a>
     </div>
   </section>
 
@@ -364,10 +364,13 @@
   }
   function areaName(){ return S.city || S.region || "all areas"; }
   function catObj(key){ return S.cats.filter(function(c){ return c.key === key; })[0]; }
-  // "Buy an Ad": the picked category's advertise link, or the first category that has one
+  // Biz Cards ad plans (Main + Home Services + Professional Services) live on one Home1 page
+  var AD_PLANS = "https://www.lokaalhome1.com/ad-plans-bizcards";
+  function adLink(c){ return AD_PLANS || (c && c.advertiseLink) || ""; }
+  // "Buy an Ad": the Biz Cards ad plans page
   document.getElementById("buyAdBtn").addEventListener("click", function(e){
     var c = catObj(S.cat) || {};
-    var link = (c.advertiseLink) || ((S.cats || []).filter(function(x){ return x.advertiseLink; })[0] || {}).advertiseLink;
+    var link = adLink(c) || ((S.cats || []).filter(function(x){ return x.advertiseLink; })[0] || {}).advertiseLink;
     if (link) { e.preventDefault(); window.open(link, /^tel:|^mailto:/.test(link) ? "_self" : "_blank"); }
   });
 
@@ -583,9 +586,10 @@
       var where = S.trade && S.trade !== ALL ? S.trade : (cat.label || "this page");
       box.className = "ad house";
       box.innerHTML = '<b>Your Business Here</b><small>Advertise in ' + esc(where) + (S.city ? ' · ' + esc(S.city) : '') + '</small>'
-        + (cat.advertiseLink ? '<span class="pill">' + esc(cat.advertiseText || "Advertise With Us") + ' ›</span>' : '');
-      box.onclick = cat.advertiseLink ? function(){ window.open(cat.advertiseLink, /^tel:|^mailto:/.test(cat.advertiseLink) ? "_self" : "_blank"); } : null;
-      box.style.cursor = cat.advertiseLink ? "pointer" : "default";
+        + (adLink(cat) ? '<span class="pill">' + esc(cat.advertiseText || "Advertise With Us") + ' ›</span>' : '');
+      var al = adLink(cat);
+      box.onclick = al ? function(){ window.open(al, /^tel:|^mailto:/.test(al) ? "_self" : "_blank"); } : null;
+      box.style.cursor = al ? "pointer" : "default";
       return;
     }
     var i = 0;
