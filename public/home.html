@@ -161,11 +161,12 @@
 (function(){
   var AREA_KEY="lokaalArea";
   var H={}, META={regions:{}}, region="", city="", timer=null, last="", lastData=null, openAll={};
-  var LABELS={restaurants:"RESTAURANTS",stores:"STORES",storeitems:"STORE ITEMS",bizcards:"BIZ CARDS",exchange:"EXCHANGE",vehicles:"VEHICLES",equipment:"EQUIPMENT",properties:"PROPERTIES",community:"COMMUNITY"};
-  var ORDER=["restaurants","bizcards","storeitems","stores","exchange","vehicles","equipment","properties","community"];
+  var LABELS={services:"LOKAAL SERVICES",restaurants:"RESTAURANTS",stores:"STORES",storeitems:"STORE ITEMS",bizcards:"BIZ CARDS",exchange:"EXCHANGE",vehicles:"VEHICLES",equipment:"EQUIPMENT",properties:"PROPERTIES",community:"COMMUNITY"};
+  var ORDER=["services","restaurants","bizcards","storeitems","stores","exchange","vehicles","equipment","properties","community"];
   var HINTS=["Pizza","Plumber","Oil change","Tractor","House for rent","Church"];
   var ICONS={
     mic:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+    truck:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h11v10H2zM13 10h4l4 4v2h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>',
     grid:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
     dot:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg>'
   };
