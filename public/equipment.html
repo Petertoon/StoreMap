@@ -339,6 +339,7 @@
         (it.website?'<a class="act" target="_blank" rel="noopener" href="'+esc(it.website)+'">Website</a>':'')+
         (it.link?'<a class="act" target="_blank" rel="noopener" href="'+esc(it.link)+'">Full Listing</a>':'')+
         '<button class="act" data-share="'+esc(share)+'" data-title="'+esc(it.title)+'">Share</button>'+
+        (window.lkDeliverBtn?'<div style="grid-column:1/-1">'+lkDeliverBtn({type:"trailer",pickup:it.address,name:it.seller||it.title,town:it.city},"Haul it to your place")+'</div>':'')+
         (it.seller?'<div class="seller">'+(it.sec==="rent"?"Rental: ":"Seller: ")+esc(it.seller)+'</div>':'')+
       '</div></div>';
     // make the action grid even: last odd button spans both columns
