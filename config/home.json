@@ -4,18 +4,85 @@
   "appStoreLink": "",
   "googlePlayLink": "",
   "tiles": [
-    { "key": "restaurants", "label": "Restaurants", "tagline": "Order from local kitchens", "link": "/restaurants", "image": "/home-restaurants.jpg" },
-    { "key": "bizcards", "label": "Biz Cards", "tagline": "Find local pros fast", "link": "/bizcards", "image": "/home-bizcards.jpg" },
-    { "key": "stores", "label": "Stores", "tagline": "Shop what's in town", "link": "/stores", "image": "/home-stores.jpg" },
-    { "key": "exchange", "label": "Exchange", "tagline": "Buy, sell and trade", "link": "/exchange", "image": "/home-exchange.jpg" },
-    { "key": "vehicles", "label": "Vehicles", "tagline": "Cars, trucks and RVs", "link": "/vehicles", "image": "/home-vehicles.jpg" },
-    { "key": "equipment", "label": "Equipment", "tagline": "For sale or rent", "link": "/equipment", "image": "/home-equipment.jpg" },
-    { "key": "properties", "label": "Properties", "tagline": "Homes, commercial, vacation", "link": "/properties", "image": "/home-properties.jpg" },
-    { "key": "community", "label": "Community", "tagline": "Events, churches and more", "link": "/community", "image": "/home-community.jpg" }
+    {
+      "key": "restaurants",
+      "label": "Restaurants",
+      "tagline": "Order from local kitchens",
+      "link": "/restaurants",
+      "image": "/home-restaurants.jpg"
+    },
+    {
+      "key": "bizcards",
+      "label": "Biz Cards",
+      "tagline": "Find local pros fast",
+      "link": "/bizcards",
+      "image": "/home-bizcards.jpg"
+    },
+    {
+      "key": "stores",
+      "label": "Stores",
+      "tagline": "Shop what's in town",
+      "link": "/stores",
+      "image": "/home-stores.jpg"
+    },
+    {
+      "key": "exchange",
+      "label": "Exchange",
+      "tagline": "Buy, sell and trade",
+      "link": "/exchange",
+      "image": "/home-exchange.jpg"
+    },
+    {
+      "key": "vehicles",
+      "label": "Vehicles",
+      "tagline": "Cars, trucks and RVs",
+      "link": "/vehicles",
+      "image": "/home-vehicles.jpg"
+    },
+    {
+      "key": "equipment",
+      "label": "Equipment",
+      "tagline": "For sale or rent",
+      "link": "/equipment",
+      "image": "/home-equipment.jpg"
+    },
+    {
+      "key": "properties",
+      "label": "Properties",
+      "tagline": "Homes, commercial, vacation",
+      "link": "/properties",
+      "image": "/home-properties.jpg"
+    },
+    {
+      "key": "community",
+      "label": "Community",
+      "tagline": "Events, churches and more",
+      "link": "/community",
+      "image": "/home-community.jpg"
+    }
   ],
   "shortcuts": [
-    { "label": "Church Podcasts", "sub": "Sermons from local churches", "link": "/community?sec=podcasts", "icon": "mic" },
-    { "label": "Apps & Tools", "sub": "Programs for your business", "link": "/apps", "icon": "grid" }
+    {
+      "label": "Lokaal Delivery",
+      "sub": "Pickup & delivery from local businesses",
+      "link": "/view?u=https%3A%2F%2Flokaal-delivery.onrender.com%2F%3Ffrom%3Dlokaal",
+      "icon": "truck"
+    },
+    {
+      "label": "Church Podcasts",
+      "sub": "Sermons from local churches",
+      "link": "/community?sec=podcasts",
+      "icon": "mic"
+    },
+    {
+      "label": "Apps & Tools",
+      "sub": "Programs for your business",
+      "link": "/apps",
+      "icon": "grid"
+    }
   ],
-  "houseAd": { "text": "Your business here — advertise on Lokaal", "link": "https://www.lokaalhome1.com/pricing-plans/list" }
+  "houseAd": {
+    "text": "Your business here — advertise on Lokaal",
+    "link": "https://www.lokaalhome1.com/pricing-plans/list"
+  }
 }
