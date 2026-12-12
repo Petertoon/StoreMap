@@ -69,6 +69,12 @@
       "icon": "truck"
     },
     {
+      "label": "Drive with Lokaal",
+      "sub": "Deliver for your community",
+      "link": "/view?u=https%3A%2F%2Flokaal-delivery.onrender.com%2Fdrive.html",
+      "icon": "wheel"
+    },
+    {
       "label": "Church Podcasts",
       "sub": "Sermons from local churches",
       "link": "/community?sec=podcasts",
