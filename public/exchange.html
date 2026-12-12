@@ -314,7 +314,7 @@
         (it.email?'<a class="act alt" href="mailto:'+esc(it.email)+'?subject='+encodeURIComponent("Lokaal Exchange: "+it.title)+'">Email</a>':'')+
         (it.link?'<a class="act '+(tel?'alt':'')+'" href="'+esc(it.link)+'" target="_blank" rel="noopener">Full Listing / Contact</a>':'')+
         '<button class="act alt" data-share="'+esc(share)+'" data-title="'+esc(it.title)+'">Share</button>'+
-      '</div></div>';
+      '</div>'+(window.lkDeliverBtn?lkDeliverBtn({type:"large",name:it.seller,town:it.city},"Too big for your car? Get it delivered"):'')+'</div>';
     $("pop").classList.add("open");
   }
   function closePop(){ $("pop").classList.remove("open"); }
