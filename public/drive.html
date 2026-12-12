@@ -3,98 +3,145 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Drive with Lokaal - Delivery by Lokaal</title>
+  <title>Delivery by Lokaal - Driver</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/theme.js"></script>
 </head>
 <body>
   <header>
-    <div><div class="brand">Delivery by Lokaal</div><div class="sub">Drive with Lokaal</div></div>
-    <a class="right btn secondary small" href="/driver.html">Driver sign-in</a>
+    <div><div class="brand">Lokaal Driver</div><div class="sub" id="who">Sign in</div></div>
+    <button class="right secondary small hidden" id="logout">Sign out</button>
   </header>
   <main>
-    <h1>Drive with Lokaal</h1>
-    <p class="lead">Deliver for local restaurants, stores and neighbors in your own town. Pick the jobs you want, when you want.</p>
-
-    <div class="card">
-      <h2 style="margin-top:0">How it works</h2>
-      <div class="checks">
-        <label>1. Apply below. It takes about a minute.</label>
-        <label>2. We call you, check your license and insurance, and send your driver code.</label>
-        <label>3. Open jobs in your town show on your phone, and you get a text when a new one comes in.</label>
-        <label>4. Tap "Take this job", pick it up, deliver it, and you're done.</label>
-      </div>
+    <div id="login" class="card hidden">
+      <h1>Driver sign-in</h1>
+      <input id="code" placeholder="Driver code" autocapitalize="characters">
+      <div style="margin-top:12px"><button class="primary full" id="login-btn">Sign in</button></div>
+      <div id="login-msg"></div>
+      <p class="muted" style="margin-top:14px">Not a driver yet? <a href="/drive.html">Apply to drive with Lokaal</a></p>
     </div>
-
-    <div class="card" id="form">
-      <h2 style="margin-top:0">Apply</h2>
-      <label for="name">Your name</label>
-      <input id="name" maxlength="120" autocomplete="name">
-      <label for="phone">Mobile phone</label>
-      <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(432) 555-1234">
-      <label for="email">Email (optional)</label>
-      <input id="email" type="email" inputmode="email" autocomplete="email">
-      <label for="town">Town you'd drive in</label>
-      <select id="town"><option value="">Loading...</option></select>
-      <div id="other-wrap" class="hidden"><label for="town-other">Which town?</label><input id="town-other" maxlength="80"></div>
-
-      <label for="vehicle">Your vehicle</label>
-      <select id="vehicle">
-        <option value="">Pick...</option>
-        <option value="car">Car or SUV - food and small packages</option>
-        <option value="pickup">Pickup truck - furniture, appliances, feed</option>
-        <option value="truck_trailer">Truck and trailer - equipment, panels, big loads</option>
-      </select>
-      <label for="vdesc">Year, make and model (optional)</label>
-      <input id="vdesc" maxlength="120" placeholder="2018 Ford F-150">
-      <label for="avail">When can you drive?</label>
-      <input id="avail" maxlength="200" placeholder="Weekday evenings and Saturdays">
-      <label for="about">Anything else we should know? (optional)</label>
-      <textarea id="about" rows="3" maxlength="600"></textarea>
-
-      <div class="checks" style="margin-top:12px">
-        <label><input type="checkbox" id="ok-age"> I'm 18 or older</label>
-        <label><input type="checkbox" id="ok-license"> I have a valid driver's license</label>
-        <label><input type="checkbox" id="ok-ins"> My vehicle is insured</label>
-      </div>
+    <div id="app" class="hidden">
       <div id="msg"></div>
-      <div style="margin-top:12px"><button class="primary full" id="send">Send my application</button></div>
-    </div>
-
-    <div class="card hidden" id="done">
-      <h2 style="margin-top:0">Thanks - we got it!</h2>
-      <p>We'll call or text you soon. Once you're approved you'll get your driver code and a link to sign in.</p>
-      <a class="btn secondary" href="/">Back to Lokaal Delivery</a>
+      <div class="card" id="alerts-card" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div style="flex:1;min-width:180px"><b id="alerts-title">New job alerts are off</b>
+          <div class="muted" id="alerts-sub">Turn on to hear a sound and feel a buzz when a new job comes in. Keep this page open.</div></div>
+        <button class="primary small" id="alerts-btn">Turn on alerts</button>
+      </div>
+      <h2>My jobs</h2><div id="mine"></div>
+      <h2>Available near you</h2><div id="available"></div>
     </div>
   </main>
   <script src="/request-form.js"></script>
   <script>
+    const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+                    set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+                    del: (k) => { try { localStorage.removeItem(k); } catch {} } };
+    let token = store.get('lokaal_driver_token');
+    let timer = null;
     const $ = (id) => document.getElementById(id);
-    const say = (t, k = 'err') => { $('msg').innerHTML = t ? `<div class="msg ${k}">${esc(t)}</div>` : ''; };
-    api('/api/options').then((d) => {
-      $('town').innerHTML = '<option value="">Pick...</option>' + (d.towns || []).map((t) =>
-        `<option value="${t.id}">${esc(t.name)}${t.region ? ' (' + esc(t.region) + ')' : ''}</option>`).join('') + '<option value="other">Another town</option>';
-    }).catch(() => { $('town').innerHTML = '<option value="other">Another town</option>'; $('other-wrap').classList.remove('hidden'); });
-    $('town').onchange = () => $('other-wrap').classList.toggle('hidden', $('town').value !== 'other');
-    $('send').onclick = async () => {
-      say('');
-      const phone = $('phone').value.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
-      if (!$('name').value.trim()) return say('Enter your name.');
-      if (phone.length !== 10) return say('Enter a 10-digit phone number.');
-      if (!$('town').value || ($('town').value === 'other' && !$('town-other').value.trim())) return say('Pick the town you would drive in.');
-      if (!$('vehicle').value) return say('Pick your vehicle.');
-      if (!($('ok-age').checked && $('ok-license').checked && $('ok-ins').checked)) return say('Please confirm the three boxes above.');
-      $('send').disabled = true; $('send').textContent = 'Sending...';
+    const maps = (a, lat, lng) => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(lat != null ? lat + ',' + lng : a);
+    const tel = (n) => 'tel:' + String(n || '').replace(/[^0-9+]/g, '');
+
+    function card(j, kind) {
+      const extras = (j.extras || []).map((e) => esc(e.name)).join(', ');
+      let actions = '';
+      if (kind === 'available') actions = `<button class="primary small" onclick="act(${j.id},'claim')">Take this job</button>`;
+      else if (j.status === 'assigned') actions = `<a class="btn secondary small" href="${maps(j.pickupAddress, j.pickupLat, j.pickupLng)}" target="_blank">Directions to pickup</a>
+          <a class="btn secondary small" href="${tel(j.pickupPhone)}">Call pickup</a>
+          <button class="primary small" onclick="act(${j.id},'picked_up')">Picked up</button>`;
+      else if (j.status === 'picked_up') actions = `<a class="btn secondary small" href="${maps(j.dropoffAddress, j.dropoffLat, j.dropoffLng)}" target="_blank">Directions to drop-off</a>
+          <a class="btn secondary small" href="${tel(j.dropoffPhone)}">Call drop-off</a>
+          <button class="primary small" onclick="act(${j.id},'delivered')">Delivered</button>`;
+      return `<div class="job"><div class="top"><b>#${j.id} · ${esc(j.className)}</b><span class="muted">${j.tripMiles} mi</span></div>
+        <div class="addr"><span>Pickup</span>${esc(j.pickupName)} - ${esc(j.pickupAddress)}</div>
+        <div class="addr"><span>Drop-off</span>${esc(j.dropoffName)} - ${esc(j.dropoffAddress)}</div>
+        ${extras ? '<div class="muted">Extras: ' + extras + '</div>' : ''}
+        ${j.notes ? '<div class="muted">Notes: ' + esc(j.notes) + '</div>' : ''}
+        <div class="actions">${actions}</div></div>`;
+    }
+    // ---------- new job alerts: sound + buzz + notification ----------
+    // Phones only allow sound after a tap, so the driver taps "Turn on alerts" once.
+    let audio = null, seen = null, alertsOn = store.get('lokaal_driver_alerts') === '1', flash = null;
+    function beep() {
       try {
-        await api('/api/driver-applications', { method: 'POST', body: JSON.stringify({
-          name: $('name').value, phone, email: $('email').value,
-          town_id: $('town').value === 'other' ? null : $('town').value, town_other: $('town').value === 'other' ? $('town-other').value : '',
-          vehicle: $('vehicle').value, vehicle_desc: $('vdesc').value, availability: $('avail').value, about: $('about').value,
-          ok_age: true, ok_license: true, ok_insurance: true }) });
-        $('form').classList.add('hidden'); $('done').classList.remove('hidden'); window.scrollTo(0, 0);
-      } catch (e) { say(e.message); }
-      $('send').disabled = false; $('send').textContent = 'Send my application';
+        if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+        if (audio.state === 'suspended') audio.resume();
+        [0, 0.28, 0.56].forEach((t) => {
+          const o = audio.createOscillator(), g = audio.createGain();
+          o.type = 'square'; o.frequency.value = t === 0.28 ? 1175 : 880;
+          g.gain.setValueAtTime(0.0001, audio.currentTime + t);
+          g.gain.exponentialRampToValueAtTime(0.35, audio.currentTime + t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + t + 0.22);
+          o.connect(g); g.connect(audio.destination); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + 0.25);
+        });
+      } catch (e) {}
+    }
+    function newJobAlert(jobs) {
+      if (!alertsOn) return;
+      beep();
+      if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
+      const text = jobs.length === 1 ? `New job #${jobs[0].id} · ${jobs[0].className}` : `${jobs.length} new jobs`;
+      try { if (window.Notification && Notification.permission === 'granted') new Notification('Lokaal Delivery', { body: text, tag: 'lokaal-job', renotify: true }); } catch (e) {}
+      clearInterval(flash); let on = false, n = 0;
+      flash = setInterval(() => { document.title = (on = !on) ? '🔔 ' + text : 'Delivery by Lokaal - Driver'; if (++n > 20 || !document.hidden && n > 6) { clearInterval(flash); document.title = 'Delivery by Lokaal - Driver'; } }, 1000);
+    }
+    function showAlertsState() {
+      $('alerts-title').textContent = alertsOn ? 'New job alerts are on' : 'New job alerts are off';
+      $('alerts-sub').textContent = alertsOn ? 'You\'ll hear a sound and feel a buzz when a new job comes in. Keep this page open, with the sound up.'
+        : 'Turn on to hear a sound and feel a buzz when a new job comes in. Keep this page open.';
+      $('alerts-btn').textContent = alertsOn ? 'Test sound' : 'Turn on alerts';
+      $('alerts-btn').className = alertsOn ? 'secondary small' : 'primary small';
+    }
+    $('alerts-btn').onclick = async () => {
+      alertsOn = true; store.set('lokaal_driver_alerts', '1');
+      beep(); if (navigator.vibrate) navigator.vibrate(200);
+      try { if (window.Notification && Notification.permission === 'default') await Notification.requestPermission(); } catch (e) {}
+      showAlertsState();
     };
+    // a sound left "on" from last time still needs one tap to start after the page reloads
+    document.addEventListener('click', () => { if (alertsOn && !audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } }, { once: true });
+    showAlertsState();
+    // keep the screen awake while the page is open (where the phone allows it)
+    async function stayAwake() { try { if (navigator.wakeLock && alertsOn) await navigator.wakeLock.request('screen'); } catch (e) {} }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { stayAwake(); load(); } });
+
+    async function load() {
+      clearTimeout(timer);
+      try {
+        const d = await api('/api/driver/jobs', {}, token);
+        $('who').textContent = d.driver.name + ' · ' + d.driver.vehicle;
+        $('mine').innerHTML = d.mine.length ? d.mine.map((j) => card(j, 'mine')).join('') : '<div class="card muted">No jobs yet.</div>';
+        $('available').innerHTML = d.available.length ? d.available.map((j) => card(j, 'available')).join('') : '<div class="card muted">Nothing open right now.</div>';
+        const ids = d.available.map((j) => j.id);
+        if (seen) { const fresh = d.available.filter((j) => !seen.has(j.id)); if (fresh.length) newJobAlert(fresh); }
+        seen = new Set(ids);
+        timer = setTimeout(load, 10000);
+      } catch (e) {
+        if (/sign in/i.test(e.message)) return logout();
+        $('msg').innerHTML = '<div class="msg err">' + esc(e.message) + '</div>';
+        timer = setTimeout(load, 15000);
+      }
+    }
+    async function act(id, what) {
+      $('msg').innerHTML = '';
+      try {
+        if (what === 'claim') await api('/api/driver/jobs/' + id + '/claim', { method: 'POST' }, token);
+        else await api('/api/driver/jobs/' + id + '/status', { method: 'POST', body: JSON.stringify({ status: what }) }, token);
+      } catch (e) { $('msg').innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; }
+      load();
+    }
+    function showApp() { $('login').classList.add('hidden'); $('app').classList.remove('hidden'); $('logout').classList.remove('hidden'); seen = null; stayAwake(); load(); }
+    function logout() { clearTimeout(timer); token = null; store.del('lokaal_driver_token');
+      $('login').classList.remove('hidden'); $('app').classList.add('hidden'); $('logout').classList.add('hidden'); $('who').textContent = 'Sign in'; }
+    $('logout').onclick = logout;
+    $('login-btn').onclick = async () => {
+      $('login-msg').innerHTML = '';
+      try {
+        const r = await api('/api/driver/login', { method: 'POST', body: JSON.stringify({ code: $('code').value }) });
+        token = r.token; store.set('lokaal_driver_token', token); showApp();
+      } catch (e) { $('login-msg').innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; }
+    };
+    if (token) showApp(); else logout();
   </script>
 </body>
 </html>
