@@ -84,6 +84,13 @@ async function build() {
       }
     } catch (e) { errors[key] = e.message; counts[key] = 0; }
   }));
+  // Lokaal's own services (always in results when the words match)
+  for (const r of [{ id: "delivery", title: "Lokaal Delivery", sub: "Pickup & delivery from local businesses · instant price",
+    words: ["delivery deliver delivered pickup pick up haul hauling move moving courier truck trailer food package furniture appliance feed"],
+    link: "/view?u=" + encodeURIComponent("https://lokaal-delivery.onrender.com/?from=lokaal"), image: "" }]) {
+    items.push({ ...r, section: "services", label: "Lokaal Services", _t: norm(r.title), _all: norm([r.title, r.sub, ...r.words].join(" ")) });
+  }
+  counts.services = 1;
   index = { at: Date.now(), items, counts, errors };
   return index;
 }
