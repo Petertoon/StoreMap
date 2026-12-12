@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Drive with Lokaal - Delivery by Lokaal</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/theme.js"></script>
+</head>
+<body>
+  <header>
+    <div><div class="brand">Delivery by Lokaal</div><div class="sub">Drive with Lokaal</div></div>
+    <a class="right btn secondary small" href="/driver.html">Driver sign-in</a>
+  </header>
+  <main>
+    <h1>Drive with Lokaal</h1>
+    <p class="lead">Deliver for local restaurants, stores and neighbors in your own town. Pick the jobs you want, when you want.</p>
+
+    <div class="card">
+      <h2 style="margin-top:0">How it works</h2>
+      <div class="checks">
+        <label>1. Apply below. It takes about a minute.</label>
+        <label>2. We call you, check your license and insurance, and send your driver code.</label>
+        <label>3. Open jobs in your town show on your phone, and you get a text when a new one comes in.</label>
+        <label>4. Tap "Take this job", pick it up, deliver it, and you're done.</label>
+      </div>
+    </div>
+
+    <div class="card" id="form">
+      <h2 style="margin-top:0">Apply</h2>
+      <label for="name">Your name</label>
+      <input id="name" maxlength="120" autocomplete="name">
+      <label for="phone">Mobile phone</label>
+      <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(432) 555-1234">
+      <label for="email">Email (optional)</label>
+      <input id="email" type="email" inputmode="email" autocomplete="email">
+      <label for="town">Town you'd drive in</label>
+      <select id="town"><option value="">Loading...</option></select>
+      <div id="other-wrap" class="hidden"><label for="town-other">Which town?</label><input id="town-other" maxlength="80"></div>
+
+      <label for="vehicle">Your vehicle</label>
+      <select id="vehicle">
+        <option value="">Pick...</option>
+        <option value="car">Car or SUV - food and small packages</option>
+        <option value="pickup">Pickup truck - furniture, appliances, feed</option>
+        <option value="truck_trailer">Truck and trailer - equipment, panels, big loads</option>
+      </select>
+      <label for="vdesc">Year, make and model (optional)</label>
+      <input id="vdesc" maxlength="120" placeholder="2018 Ford F-150">
+      <label for="avail">When can you drive?</label>
+      <input id="avail" maxlength="200" placeholder="Weekday evenings and Saturdays">
+      <label for="about">Anything else we should know? (optional)</label>
+      <textarea id="about" rows="3" maxlength="600"></textarea>
+
+      <div class="checks" style="margin-top:12px">
+        <label><input type="checkbox" id="ok-age"> I'm 18 or older</label>
+        <label><input type="checkbox" id="ok-license"> I have a valid driver's license</label>
+        <label><input type="checkbox" id="ok-ins"> My vehicle is insured</label>
+      </div>
+      <div id="msg"></div>
+      <div style="margin-top:12px"><button class="primary full" id="send">Send my application</button></div>
+    </div>
+
+    <div class="card hidden" id="done">
+      <h2 style="margin-top:0">Thanks - we got it!</h2>
+      <p>We'll call or text you soon. Once you're approved you'll get your driver code and a link to sign in.</p>
+      <a class="btn secondary" href="/">Back to Lokaal Delivery</a>
+    </div>
+  </main>
+  <script src="/request-form.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const say = (t, k = 'err') => { $('msg').innerHTML = t ? `<div class="msg ${k}">${esc(t)}</div>` : ''; };
+    api('/api/options').then((d) => {
+      $('town').innerHTML = '<option value="">Pick...</option>' + (d.towns || []).map((t) =>
+        `<option value="${t.id}">${esc(t.name)}${t.region ? ' (' + esc(t.region) + ')' : ''}</option>`).join('') + '<option value="other">Another town</option>';
+    }).catch(() => { $('town').innerHTML = '<option value="other">Another town</option>'; $('other-wrap').classList.remove('hidden'); });
+    $('town').onchange = () => $('other-wrap').classList.toggle('hidden', $('town').value !== 'other');
+    $('send').onclick = async () => {
+      say('');
+      const phone = $('phone').value.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+      if (!$('name').value.trim()) return say('Enter your name.');
+      if (phone.length !== 10) return say('Enter a 10-digit phone number.');
+      if (!$('town').value || ($('town').value === 'other' && !$('town-other').value.trim())) return say('Pick the town you would drive in.');
+      if (!$('vehicle').value) return say('Pick your vehicle.');
+      if (!($('ok-age').checked && $('ok-license').checked && $('ok-ins').checked)) return say('Please confirm the three boxes above.');
+      $('send').disabled = true; $('send').textContent = 'Sending...';
+      try {
+        await api('/api/driver-applications', { method: 'POST', body: JSON.stringify({
+          name: $('name').value, phone, email: $('email').value,
+          town_id: $('town').value === 'other' ? null : $('town').value, town_other: $('town').value === 'other' ? $('town-other').value : '',
+          vehicle: $('vehicle').value, vehicle_desc: $('vdesc').value, availability: $('avail').value, about: $('about').value,
+          ok_age: true, ok_license: true, ok_insurance: true }) });
+        $('form').classList.add('hidden'); $('done').classList.remove('hidden'); window.scrollTo(0, 0);
+      } catch (e) { say(e.message); }
+      $('send').disabled = false; $('send').textContent = 'Send my application';
+    };
+  </script>
+</body>
+</html>
