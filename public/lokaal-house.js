@@ -154,3 +154,46 @@
   }
   if (document.body) add(); else document.addEventListener("DOMContentLoaded", add);
 })();
+
+/* "Need it delivered?" — Lokaal Delivery (its own site, lokaal-delivery.onrender.com).
+   Pages call  lkDeliver({ type, pickup, name, town })  to get the link (opens inside the app with a Back button):
+     type: food | small | large | trailer     pickup: the business address     name: business     town: their town
+   The delivery page reads those from its address bar and fills in the form.                                   */
+(function () {
+  var DELIVERY = "https://lokaal-delivery.onrender.com/";
+  window.lkDeliver = function (o) {
+    o = o || {};
+    var q = [];
+    ["type", "pickup", "name", "town"].forEach(function (k) { if (o[k]) q.push(k + "=" + encodeURIComponent(String(o[k]).slice(0, 200))); });
+    q.push("from=lokaal");
+    return "/view?u=" + encodeURIComponent(DELIVERY + "?" + q.join("&"));
+  };
+  // Which towns are taking deliveries (turned on/off in the delivery admin, "On / Off" tab).
+  // Until the list arrives the button shows; a town that's off or not served gets no button.
+  var service = null;
+  try { var c = JSON.parse(sessionStorage.getItem("lkDelivery") || "null"); if (c && Date.now() - c.at < 120000) service = c.data; } catch (e) {}
+  if (!service && window.fetch) fetch(DELIVERY + "api/service").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    if (!d) return; service = d;
+    try { sessionStorage.setItem("lkDelivery", JSON.stringify({ at: Date.now(), data: d })); } catch (e) {}
+  }).catch(function () {});
+  var nk = function (s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); };
+  window.lkDeliveryOn = function (town) {
+    if (!service) return true;
+    if (service.pausedAll) return false;
+    if (!town) return (service.towns || []).some(function (t) { return t.on; });
+    var t = (service.towns || []).filter(function (x) { return nk(x.name) === nk(town); })[0];
+    return !!(t && t.on);
+  };
+  // the button the pages put in their detail pop-ups
+  window.lkDeliverBtn = function (o, label) {
+    if (!window.lkDeliveryOn((o || {}).town)) return "";
+    var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+    return '<a class="lk-dlv" href="' + esc(window.lkDeliver(o)) + '"><span>🚚</span><b>' + esc(label || "Need it delivered?") + '</b><small>Instant price</small></a>';
+  };
+  var css = document.createElement("style");
+  css.textContent =
+    ".lk-dlv{display:flex!important;align-items:center;gap:10px;margin:12px 0 0;padding:11px 14px;border-radius:14px;background:#1a1d22;color:#fff!important;text-decoration:none!important;font-family:inherit}" +
+    ".lk-dlv span{font-size:20px}.lk-dlv b{flex:1;font-size:15px;font-weight:800;color:#fff!important}" +
+    ".lk-dlv small{font-size:12px;font-weight:800;color:#1a1d22;background:#8bc34a;padding:5px 9px;border-radius:999px}";
+  document.head.appendChild(css);
+})();
