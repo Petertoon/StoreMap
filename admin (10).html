@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Delivery by Lokaal - Dispatch &amp; Admin</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/theme.js"></script>
+</head>
+<body>
+  <header>
+    <div><div class="brand">Delivery by Lokaal</div><div class="sub">Dispatch &amp; Admin</div></div>
+  </header>
+  <main class="wide">
+    <div id="setup"></div>
+    <div class="tabs">
+      <button data-tab="dispatch" class="on">Dispatch</button>
+      <button data-tab="done">Finished</button>
+      <button data-tab="service">On / Off</button>
+      <button data-tab="classes">Classes &amp; rates</button>
+      <button data-tab="towns">Towns</button>
+      <button data-tab="businesses">Businesses</button>
+      <button data-tab="drivers">Drivers</button>
+      <button data-tab="applicants">Applicants <span id="app-count"></span></button>
+    </div>
+    <div id="msg"></div>
+    <div id="map-wrap" class="hidden"><div id="dispatch-map"></div><div class="map-legend" id="map-legend"></div></div>
+    <div id="view"></div>
+  </main>
+  <script src="/request-form.js"></script>
+  <script>
+    const A = (url, opts) => api('/api/admin' + url, opts);
+    const $ = (id) => document.getElementById(id);
+    let S = { towns: [], classes: [], businesses: [], drivers: [] };
+    let tab = 'dispatch', timer = null;
+    const STATUS = { quote_needed: 'Needs price', awaiting_payment: 'Awaiting payment', open: 'Open - needs driver',
+      assigned: 'Assigned', picked_up: 'Picked up', delivered: 'Delivered', cancelled: 'Cancelled' };
+    const VEH = { car: 'Any car', pickup: 'Pickup truck', truck_trailer: 'Truck & trailer' };
+    const RANK = { car: 1, pickup: 2, truck_trailer: 3 };
+    const TYPES = { own: 'Lokaal driver', contractor: 'Independent contractor', staff: "Business's own staff" };
+    const opt = (obj, sel) => Object.entries(obj).map(([v, l]) => `<option value="${v}" ${v === sel ? 'selected' : ''}>${esc(l)}</option>`).join('');
+    const townOpts = (sel) => S.towns.map((t) => `<option value="${t.id}" ${t.id === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
+    const bizOpts = (sel) => '<option value="">-</option>' + S.businesses.map((b) => `<option value="${b.id}" ${b.id === sel ? 'selected' : ''}>${esc(b.name)}</option>`).join('');
+    const say = (text, kind = 'ok') => { $('msg').innerHTML = text ? `<div class="msg ${kind}">${text}</div>` : ''; };
+    const run = async (fn) => { try { await fn(); } catch (e) { say(esc(e.message), 'err'); } };
+
+    async function loadSummary() {
+      S = await A('/summary');
+      const warn = [];
+      if (!S.mapsSet) warn.push('GOOGLE_MAPS_KEY is not set in Render, so instant prices will not work yet.');
+      if (S.pauseAll && S.pauseAll.on) warn.push('Delivery is PAUSED in every town. Turn it back on in the On / Off tab.');
+      if (!S.payPageSet) warn.push('PAY_PAGE_URL is not set, so customers are not sent to the Wix pay page. Use "Mark paid" to move jobs along by hand.');
+      $('app-count').innerHTML = S.newApplicants ? `<span class="pill cancelled">${S.newApplicants}</span>` : '';
+      $('setup').innerHTML = warn.map((w) => `<div class="msg warn">${esc(w)}</div>`).join('');
+    }
+
+    // ---------- dispatch ----------
+    function eligibleDrivers(j) {
+      return S.drivers.filter((d) => d.active && d.town_id === j.town_id && (RANK[d.vehicle] || 1) >= (RANK[j.vehicle] || 1)
+        && (d.type !== 'staff' || d.business_id === j.business_id));
+    }
+    async function renderJobs(view) {
+      clearTimeout(timer);
+      const jobs = await A('/jobs?view=' + view);
+      if (tab !== view && !(tab === 'dispatch' && view === 'active')) return;
+      if (view === 'active') drawMap(jobs).catch(() => {});
+      $('view').innerHTML = jobs.length ? jobs.map((j) => {
+        const drivers = eligibleDrivers(j);
+        let actions = '';
+        if (j.status === 'quote_needed' || j.status === 'awaiting_payment') {
+          actions += `<input id="price-${j.id}" type="number" step="0.01" placeholder="Price" style="width:110px" value="${j.price ?? ''}">
+            <button class="secondary small" onclick="setPrice(${j.id})">Set price</button>
+            <button class="secondary small" onclick="setStatus(${j.id},'open')">Mark paid</button>`;
+          if (j.payUrl) actions += `<button class="secondary small" onclick="copy('${esc(j.payUrl)}')">Copy pay link</button>`;
+        }
+        if (j.status === 'open' || j.status === 'assigned') {
+          actions += `<select id="drv-${j.id}" style="width:auto"><option value="">Assign driver...</option>
+            ${drivers.map((d) => `<option value="${d.id}" ${d.id === j.driver_id ? 'selected' : ''}>${esc(d.name)} (${VEH[d.vehicle]})</option>`).join('')}</select>
+            <button class="primary small" onclick="assign(${j.id})">Save</button>`;
+          if (!drivers.length) actions += '<span class="muted">No driver in this town has the right vehicle.</span>';
+        }
+        if (j.status === 'assigned') actions += `<button class="secondary small" onclick="setStatus(${j.id},'picked_up')">Picked up</button>`;
+        if (j.status === 'picked_up') actions += `<button class="primary small" onclick="setStatus(${j.id},'delivered')">Delivered</button>`;
+        if (!['delivered', 'cancelled'].includes(j.status)) actions += `<button class="danger small" onclick="if(confirmCancel(${j.id}))setStatus(${j.id},'cancelled')">Cancel</button>`;
+        return `<div class="job">
+          <div class="top"><b>#${j.id} · ${esc(j.class_name)} · ${esc(j.town_name || '')}</b>
+            <span><span class="pill ${j.status}">${STATUS[j.status] || j.status}</span> ${j.price != null ? '<b>' + money(j.price) + '</b>' : ''}</span></div>
+          <div class="cols">
+            <div class="addr"><span>Pickup</span>${esc(j.pickup_name)} · ${esc(j.pickup_phone)}<br>${esc(j.pickup_address)}</div>
+            <div class="addr"><span>Drop-off</span>${esc(j.dropoff_name)} · ${esc(j.dropoff_phone)}<br>${esc(j.dropoff_address)}</div>
+          </div>
+          <div class="muted">${j.trip_miles} mi trip${j.deadhead_miles ? ' + ' + j.deadhead_miles + ' mi to pickup' : ''}
+            ${j.business_name ? ' · From business: ' + esc(j.business_name) : ''}${j.driver_name ? ' · Driver: ' + esc(j.driver_name) : ''}
+            ${(j.extras || []).length ? ' · Extras: ' + j.extras.map((e) => esc(e.name)).join(', ') : ''}
+            · ${new Date(j.created_at).toLocaleString()}</div>
+          ${j.notes ? '<div class="muted">Notes: ' + esc(j.notes) + '</div>' : ''}
+          <div class="actions">${actions}</div></div>`;
+      }).join('') : '<div class="card muted">Nothing here.</div>';
+      if (view === 'active') timer = setTimeout(() => run(() => renderJobs('active')), 8000);
+    }
+    // ---------- dispatch map ----------
+    const COLORS = ['#1f4d36', '#7a2333', '#1d4f7a', '#a8641a', '#5b3f8c', '#2a7f7f', '#8a6d1d'];
+    const classColor = (id) => COLORS[(S.classes.findIndex((c) => c.id === id) + COLORS.length) % COLORS.length];
+    let dmap = null, dmarkers = [], dlines = { type: 'FeatureCollection', features: [] }, fitted = false;
+    function addLineLayer() {
+      if (dmap.getSource('routes')) return;
+      dmap.addSource('routes', { type: 'geojson', data: dlines });
+      dmap.addLayer({ id: 'routes', type: 'line', source: 'routes',
+        paint: { 'line-color': ['get', 'color'], 'line-width': 2.5, 'line-dasharray': [2, 2], 'line-opacity': 0.9 } });
+    }
+    async function drawMap(jobs) {
+      await loadMapLib();
+      if (!dmap) {
+        const town = S.towns.find((t) => t.center_lat != null);
+        const c = town ? [town.center_lng, town.center_lat] : [DEFAULT_CENTER[1], DEFAULT_CENTER[0]];
+        dmap = new mapboxgl.Map({ container: 'dispatch-map', style: MAP_STYLES.satellite, center: c, zoom: 11 });
+        dmap.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-left');
+        addStyleSwitch(dmap, document.getElementById('dispatch-map'));
+        dmap.on('style.load', addLineLayer); // re-add lines after Satellite/Street switch
+        await new Promise((r) => dmap.once('load', r));
+      }
+      dmap.resize();
+      dmarkers.forEach((m) => m.remove()); dmarkers = [];
+      dlines = { type: 'FeatureCollection', features: [] };
+      const bounds = new mapboxgl.LngLatBounds();
+      const dot = (color, hollow) => { const el = document.createElement('div'); el.className = 'job-dot' + (hollow ? ' hollow' : ''); el.style.setProperty('--c', color); return el; };
+      jobs.forEach((j) => {
+        const color = classColor(j.class_id);
+        const label = `<b>#${j.id} · ${esc(j.class_name)}</b><br>${STATUS[j.status] || j.status}${j.price != null ? ' · ' + money(j.price) : ''}`
+          + `${j.driver_name ? '<br>Driver: ' + esc(j.driver_name) : ''}`;
+        const a = j.pickup_lat != null ? [j.pickup_lng, j.pickup_lat] : null;
+        const b = j.dropoff_lat != null ? [j.dropoff_lng, j.dropoff_lat] : null;
+        if (a) { dmarkers.push(new mapboxgl.Marker({ element: dot(color, false) }).setLngLat(a)
+          .setPopup(new mapboxgl.Popup({ offset: 10 }).setHTML(label + '<br>Pickup: ' + esc(j.pickup_address))).addTo(dmap)); bounds.extend(a); }
+        if (b) { dmarkers.push(new mapboxgl.Marker({ element: dot(color, true) }).setLngLat(b)
+          .setPopup(new mapboxgl.Popup({ offset: 10 }).setHTML(label + '<br>Drop-off: ' + esc(j.dropoff_address))).addTo(dmap)); bounds.extend(b); }
+        if (a && b) dlines.features.push({ type: 'Feature', properties: { color }, geometry: { type: 'LineString', coordinates: [a, b] } });
+      });
+      addLineLayer();
+      dmap.getSource('routes').setData(dlines);
+      if (!bounds.isEmpty() && !fitted) { dmap.fitBounds(bounds, { padding: 50, maxZoom: 14, duration: 0 }); fitted = true; }
+      $('map-legend').innerHTML = S.classes.filter((c) => c.active).map((c) => `<span style="--dot:${classColor(c.id)}">${esc(c.name)}</span>`).join('')
+        + '<span class="muted" style="--dot:transparent">Filled dot = pickup · hollow dot = drop-off</span>';
+    }
+
+    window.confirmCancel = (id) => confirmBox('Cancel job #' + id + '?');
+    function confirmBox(text) { return window.prompt(text + ' Type YES to confirm.') === 'YES'; }
+    window.copy = (t) => { navigator.clipboard && navigator.clipboard.writeText(t); say('Pay link copied. Text it to the customer.'); };
+    window.assign = (id) => run(async () => { await A('/jobs/' + id + '/assign', { method: 'POST', body: JSON.stringify({ driverId: $('drv-' + id).value || null }) }); say('Saved.'); renderJobs('active'); });
+    window.setStatus = (id, status) => run(async () => { await A('/jobs/' + id + '/status', { method: 'POST', body: JSON.stringify({ status }) }); say('Updated.'); renderJobs('active'); });
+    window.setPrice = (id) => run(async () => {
+      const r = await A('/jobs/' + id + '/price', { method: 'POST', body: JSON.stringify({ price: $('price-' + id).value }) });
+      say(r.payUrl ? 'Price set. Pay link: <b>' + esc(r.payUrl) + '</b>' : 'Price set.'); renderJobs('active');
+    });
+
+    // ---------- delivery on / off by town ----------
+    function renderService() {
+      const all = S.pauseAll || { on: false, message: '' };
+      const row = (t) => {
+        const on = !t.paused;
+        return `<div class="job" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+          <div style="flex:1;min-width:160px"><b style="font-size:17px">${esc(t.name)}</b> <span class="muted">${esc(t.region || '')}</span>
+            ${t.active ? '' : '<div class="muted">Hidden (turned off in the Towns tab)</div>'}
+            ${on ? '' : `<input id="sv-msg-${t.id}" value="${esc(t.pause_message || '')}" placeholder="Message customers see, e.g. Coming soon to ${esc(t.name)}" style="margin-top:6px">`}</div>
+          <span class="pill ${on ? 'assigned' : 'cancelled'}" style="font-size:15px">${on ? 'Delivery ON' : 'Delivery OFF'}</span>
+          ${on ? `<button class="danger" onclick="townService(${t.id}, false)">Turn off</button>`
+               : `<button class="secondary small" onclick="townService(${t.id}, false, true)">Save message</button><button class="primary" onclick="townService(${t.id}, true)">Turn on</button>`}
+        </div>`;
+      };
+      $('view').innerHTML = `<div class="card" style="border:2px solid ${all.on ? 'var(--err-tx, #b00)' : 'transparent'}">
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+            <div style="flex:1;min-width:200px"><b style="font-size:17px">Pause all towns</b>
+              <div class="muted">For bad weather or no drivers. Turns delivery off everywhere until you turn it back on. Each town keeps its own setting underneath.</div>
+              <input id="sv-all-msg" value="${esc(all.message || '')}" placeholder="Message, e.g. Paused for the ice storm - back tomorrow" style="margin-top:6px"></div>
+            <span class="pill ${all.on ? 'cancelled' : 'assigned'}" style="font-size:15px">${all.on ? 'ALL PAUSED' : 'Running'}</span>
+            <button class="${all.on ? 'primary' : 'danger'}" onclick="pauseAll(${!all.on})">${all.on ? 'Turn everything back on' : 'Pause all'}</button>
+          </div></div>
+        <p class="muted">Turning a town off stops new requests there right away (jobs already in progress keep going), shows your message on the price page,
+          and hides the "Get it delivered" buttons in the Lokaal app for that town within a few minutes.</p>
+        ${S.towns.map(row).join('') || '<div class="card muted">Add towns in the Towns tab first.</div>'}`;
+    }
+    window.townService = (id, on, msgOnly) => run(async () => {
+      const m = $('sv-msg-' + id);
+      await A('/towns/' + id + '/service', { method: 'POST', body: JSON.stringify({ on: msgOnly ? false : on, message: m ? m.value : null }) });
+      await loadSummary(); renderService();
+      const t = S.towns.find((x) => x.id === id);
+      say(msgOnly ? 'Message saved.' : `Delivery in ${esc(t ? t.name : 'that town')} is now <b>${on ? 'ON' : 'OFF'}</b>.`);
+    });
+    window.pauseAll = (on) => run(async () => {
+      if (on && !confirmBox('Pause delivery in every town?')) return;
+      await A('/pause-all', { method: 'POST', body: JSON.stringify({ on, message: $('sv-all-msg').value }) });
+      await loadSummary(); renderService();
+      say(on ? 'Delivery is paused in every town.' : 'Delivery is back on (towns you turned off stay off).');
+    });
+
+    // ---------- classes ----------
+    const extrasText = (ex) => (ex || []).map((e) => `${e.name}=${e.price}`).join('; ');
+    const parseExtras = (t) => t.split(';').map((s) => s.trim()).filter(Boolean).map((s) => {
+      const [name, price] = s.split('='); return { name: (name || '').trim(), price: Number(price) || 0 }; });
+    function classRow(c) {
+      const id = c ? c.id : 'new';
+      return `<tr>
+        <td><input id="c-name-${id}" value="${esc(c ? c.name : '')}" placeholder="Class name"><input id="c-desc-${id}" value="${esc(c ? c.description : '')}" placeholder="Short description" style="margin-top:4px"></td>
+        <td><select id="c-veh-${id}">${opt(VEH, c ? c.vehicle : 'car')}</select></td>
+        <td><input id="c-min-${id}" type="number" step="0.01" value="${c ? c.min_charge : ''}"></td>
+        <td><input id="c-mile-${id}" type="number" step="0.01" value="${c ? c.per_mile : ''}"></td>
+        <td><input id="c-max-${id}" type="number" step="1" value="${c ? c.max_instant_miles : ''}" title="0 = no limit"></td>
+        <td><input id="c-dead-${id}" type="checkbox" ${c && c.include_deadhead ? 'checked' : ''} style="width:auto"></td>
+        <td><input id="c-ex-${id}" value="${esc(c ? extrasText(c.extras) : '')}" placeholder="Loading help=25; Stairs=15"></td>
+        <td><input id="c-sort-${id}" type="number" value="${c ? c.sort : 0}" style="width:60px"></td>
+        <td>${c ? `<input id="c-act-${id}" type="checkbox" ${c.active ? 'checked' : ''} style="width:auto">` : ''}</td>
+        <td><button class="primary small" onclick="saveClass('${id}')">${c ? 'Save' : 'Add'}</button></td></tr>`;
+    }
+    function renderClasses() {
+      $('view').innerHTML = `<div class="card"><p class="muted" style="margin-top:0">Price = the larger of the minimum or (miles × per mile), plus extras.
+        "Count miles to pickup" adds the miles from the town's base address to the pickup. Past "Instant limit" miles, the customer is asked to request a price instead (0 = no limit).</p>
+        <div style="overflow-x:auto"><table><tr><th>Class</th><th>Vehicle</th><th>Minimum $</th><th>Per mile $</th><th>Instant limit (mi)</th><th>Count miles to pickup</th><th>Extras (name=price; ...)</th><th>Order</th><th>On</th><th></th></tr>
+        ${S.classes.map(classRow).join('')}${classRow(null)}</table></div></div>`;
+    }
+    window.saveClass = (id) => run(async () => {
+      const g = (k) => $(`c-${k}-${id}`);
+      const body = { name: g('name').value, description: g('desc').value, vehicle: g('veh').value, min_charge: g('min').value,
+        per_mile: g('mile').value, max_instant_miles: g('max').value, include_deadhead: g('dead').checked,
+        extras: parseExtras(g('ex').value), sort: g('sort').value, active: id === 'new' ? true : g('act').checked };
+      await A(id === 'new' ? '/classes' : '/classes/' + id, { method: id === 'new' ? 'POST' : 'PUT', body: JSON.stringify(body) });
+      await loadSummary(); renderClasses(); say('Class saved.');
+    });
+
+    // ---------- towns ----------
+    function townRow(t) {
+      const id = t ? t.id : 'new';
+      return `<tr><td><input id="t-name-${id}" value="${esc(t ? t.name : '')}" placeholder="Town"></td>
+        <td><input id="t-reg-${id}" value="${esc(t ? t.region : '432')}" style="width:80px"></td>
+        <td><input id="t-base-${id}" value="${esc(t ? t.base_address : '')}" placeholder="Where trucks start from"></td>
+        <td style="white-space:nowrap"><input id="t-lat-${id}" value="${t && t.center_lat != null ? t.center_lat : ''}" placeholder="Lat" style="width:95px">
+          <input id="t-lng-${id}" value="${t && t.center_lng != null ? t.center_lng : ''}" placeholder="Lng" style="width:105px">
+          <button class="secondary small" onclick="pickTownCenter('${id}')">📍</button></td>
+        <td>${t ? `<input id="t-act-${id}" type="checkbox" ${t.active ? 'checked' : ''} style="width:auto">` : ''}</td>
+        <td><button class="primary small" onclick="saveTown('${id}')">${t ? 'Save' : 'Add'}</button></td></tr>`;
+    }
+    function renderTowns() {
+      $('view').innerHTML = `<div class="card"><table><tr><th>Town</th><th>Region</th><th>Base address</th><th>Map center</th><th>On</th><th></th></tr>
+        ${S.towns.map(townRow).join('')}${townRow(null)}</table></div>`;
+    }
+    window.saveTown = (id) => run(async () => {
+      const body = { name: $('t-name-' + id).value, region: $('t-reg-' + id).value, base_address: $('t-base-' + id).value,
+        center_lat: $('t-lat-' + id).value, center_lng: $('t-lng-' + id).value,
+        active: id === 'new' ? true : $('t-act-' + id).checked };
+      await A(id === 'new' ? '/towns' : '/towns/' + id, { method: id === 'new' ? 'POST' : 'PUT', body: JSON.stringify(body) });
+      await loadSummary(); renderTowns(); say('Town saved.');
+    });
+
+    window.pickTownCenter = (id) => run(async () => {
+      const lat = parseFloat($('t-lat-' + id).value), lng = parseFloat($('t-lng-' + id).value);
+      const p = await pickPin({ title: 'Center of town (where maps open)', start: Number.isFinite(lat) ? { lat, lng } : null });
+      if (p) { $('t-lat-' + id).value = p.lat; $('t-lng-' + id).value = p.lng; say('Spot picked. Click Save for this town.'); }
+    });
+
+    // ---------- businesses ----------
+    function bizRow(b) {
+      const id = b ? b.id : 'new';
+      return `<tr><td><input id="b-name-${id}" value="${esc(b ? b.name : '')}" placeholder="Business name"></td>
+        <td><select id="b-town-${id}">${townOpts(b ? b.town_id : null)}</select></td>
+        <td><input id="b-addr-${id}" value="${esc(b ? b.address : '')}" placeholder="Pickup address"></td>
+        <td><input id="b-phone-${id}" value="${esc(b ? b.phone : '')}"></td>
+        <td>${b ? `<input id="b-act-${id}" type="checkbox" ${b.active ? 'checked' : ''} style="width:auto">` : ''}</td>
+        <td><button class="primary small" onclick="saveBiz('${id}')">${b ? 'Save' : 'Add'}</button>
+          ${b ? `<button class="secondary small" onclick="newCode('businesses',${id})">New code</button>` : ''}</td></tr>`;
+    }
+    function renderBusinesses() {
+      $('view').innerHTML = `<div class="card"><p class="muted" style="margin-top:0">Each business signs in at <b>/business.html</b> with its code. Codes are shown once - write them down.</p>
+        <div style="overflow-x:auto"><table><tr><th>Business</th><th>Town</th><th>Address</th><th>Phone</th><th>On</th><th></th></tr>
+        ${S.businesses.map(bizRow).join('')}${bizRow(null)}</table></div></div>`;
+    }
+    window.saveBiz = (id) => run(async () => {
+      const body = { name: $('b-name-' + id).value, town_id: $('b-town-' + id).value, address: $('b-addr-' + id).value,
+        phone: $('b-phone-' + id).value, active: id === 'new' ? true : $('b-act-' + id).checked };
+      const r = await A(id === 'new' ? '/businesses' : '/businesses/' + id, { method: id === 'new' ? 'POST' : 'PUT', body: JSON.stringify(body) });
+      await loadSummary(); renderBusinesses();
+      say(r.code ? 'Business added. Sign-in code: <span class="code-box">' + esc(r.code) + '</span>' : 'Saved.');
+    });
+
+    // ---------- drivers ----------
+    function driverRow(d) {
+      const id = d ? d.id : 'new';
+      return `<tr><td><input id="d-name-${id}" value="${esc(d ? d.name : '')}" placeholder="Driver name"></td>
+        <td><input id="d-phone-${id}" value="${esc(d ? d.phone : '')}"></td>
+        <td><select id="d-type-${id}">${opt(TYPES, d ? d.type : 'own')}</select></td>
+        <td><select id="d-veh-${id}">${opt(VEH, d ? d.vehicle : 'car')}</select></td>
+        <td><select id="d-town-${id}">${townOpts(d ? d.town_id : null)}</select></td>
+        <td><select id="d-biz-${id}" title="Only for a business's own staff">${bizOpts(d ? d.business_id : null)}</select></td>
+        <td><input id="d-sms-${id}" type="checkbox" ${!d || d.sms_alerts !== false ? 'checked' : ''} style="width:auto" title="Text this driver when a job they can take comes in"></td>
+        <td>${d ? `<input id="d-act-${id}" type="checkbox" ${d.active ? 'checked' : ''} style="width:auto">` : ''}</td>
+        <td><button class="primary small" onclick="saveDriver('${id}')">${d ? 'Save' : 'Add'}</button>
+          ${d ? `<button class="secondary small" onclick="newCode('drivers',${id})">New code</button>
+                 <button class="secondary small" onclick="testText(${id})">Test text</button>` : ''}</td></tr>`;
+    }
+    function renderDrivers() {
+      $('view').innerHTML = `<div class="card"><p class="muted" style="margin-top:0">Drivers sign in at <b>/driver.html</b> on their phone.
+        ${S.smsSet ? 'Drivers with <b>Texts</b> ticked get a text when a paid job they can take comes in.' : '<b>Texts are off</b> until Twilio is set up in Render (see README).'}
+        "Vehicle" is the biggest job they can haul - a truck &amp; trailer driver also sees pickup and car jobs. A business's own staff only see that business's jobs.</p>
+        <div style="overflow-x:auto"><table><tr><th>Name</th><th>Phone</th><th>Type</th><th>Vehicle</th><th>Town</th><th>Business (staff only)</th><th>Texts</th><th>On</th><th></th></tr>
+        ${S.drivers.map(driverRow).join('')}${driverRow(null)}</table></div></div>`;
+    }
+    window.saveDriver = (id) => run(async () => {
+      const body = { name: $('d-name-' + id).value, phone: $('d-phone-' + id).value, type: $('d-type-' + id).value,
+        vehicle: $('d-veh-' + id).value, town_id: $('d-town-' + id).value, business_id: $('d-biz-' + id).value,
+        active: id === 'new' ? true : $('d-act-' + id).checked, sms_alerts: $('d-sms-' + id).checked };
+      if (body.type === 'staff' && !body.business_id) throw new Error("Pick the business for a business's own staff.");
+      const r = await A(id === 'new' ? '/drivers' : '/drivers/' + id, { method: id === 'new' ? 'POST' : 'PUT', body: JSON.stringify(body) });
+      await loadSummary(); renderDrivers();
+      say(r.code ? 'Driver added. Sign-in code: <span class="code-box">' + esc(r.code) + '</span>' : 'Saved.');
+    });
+    window.testText = (id) => run(async () => {
+      await A('/drivers/' + id + '/test-text', { method: 'POST' });
+      say('Test text sent. Ask the driver if it came through.');
+    });
+    window.newCode = (kind, id) => run(async () => {
+      if (!confirmBox('Make a new code? The old code will stop working.')) return;
+      const r = await A(`/${kind}/${id}/new-code`, { method: 'POST' });
+      say('New sign-in code: <span class="code-box">' + esc(r.code) + '</span>');
+    });
+
+    // ---------- driver applicants (from /drive.html) ----------
+    async function renderApplicants() {
+      const { applications } = await A('/applications');
+      const when = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const card = (a) => {
+        const town = a.town_name || (a.town_other ? 'Other: ' + a.town_other : '-');
+        const head = `<div class="top"><b>${esc(a.name)}</b><span class="muted">${when(a.created_at)}</span></div>
+          <div><a href="tel:${esc(a.phone)}">${esc(a.phone)}</a>${a.email ? ' · <a href="mailto:' + esc(a.email) + '">' + esc(a.email) + '</a>' : ''}</div>
+          <div class="muted">${esc(town)} · ${esc(VEH[a.vehicle] || a.vehicle)}${a.vehicle_desc ? ' · ' + esc(a.vehicle_desc) : ''}</div>
+          ${a.availability ? '<div class="muted">Available: ' + esc(a.availability) + '</div>' : ''}
+          ${a.about ? '<div class="muted">' + esc(a.about) + '</div>' : ''}`;
+        if (a.status !== 'new') return `<div class="job">${head}<div><span class="pill ${a.status === 'approved' ? 'assigned' : 'cancelled'}">${a.status === 'approved' ? 'Approved' : 'Declined'}</span></div></div>`;
+        return `<div class="job">${head}
+          <div class="actions" style="flex-wrap:wrap;align-items:flex-end">
+            <div><label>Town</label><select id="ap-town-${a.id}"><option value="">Pick...</option>${townOpts(a.town_id)}</select></div>
+            <div><label>Vehicle</label><select id="ap-veh-${a.id}">${opt(VEH, a.vehicle)}</select></div>
+            <div><label>Type</label><select id="ap-type-${a.id}">${opt(TYPES, 'contractor')}</select></div>
+            <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ap-text-${a.id}" style="width:auto" ${S.smsSet ? 'checked' : 'disabled'}> Text them their code</label>
+            <button class="primary small" onclick="approveApp(${a.id})">Approve</button>
+            <button class="danger small" onclick="declineApp(${a.id})">Decline</button>
+          </div></div>`;
+      };
+      $('view').innerHTML = `<p class="muted">People who applied at <a href="/drive.html" target="_blank">/drive.html</a>. Call them, check their license and insurance, then approve.
+        Approving makes their driver account and a sign-in code${S.smsSet ? ' and can text it to them' : ' to give them'}.</p>
+        ${applications.map(card).join('') || '<div class="card muted">No applications yet. Share the Drive with Lokaal page.</div>'}`;
+    }
+    window.approveApp = (id) => run(async () => {
+      const t = $('ap-text-' + id);
+      const r = await A('/applications/' + id + '/approve', { method: 'POST', body: JSON.stringify({
+        town_id: $('ap-town-' + id).value, vehicle: $('ap-veh-' + id).value, type: $('ap-type-' + id).value, textCode: !!(t && t.checked) }) });
+      await loadSummary(); await renderApplicants();
+      say('Approved. Their driver code: <span class="code-box">' + esc(r.code) + '</span>' + (r.texted ? ' (texted to them)' : ' - give it to them; it is only shown once.'));
+    });
+    window.declineApp = (id) => run(async () => {
+      if (!confirmBox('Decline this application?')) return;
+      await A('/applications/' + id + '/decline', { method: 'POST' });
+      await loadSummary(); await renderApplicants(); say('Declined.');
+    });
+
+    // ---------- tabs ----------
+    function show(t) {
+      tab = t; clearTimeout(timer); say('');
+      document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
+      $('map-wrap').classList.toggle('hidden', t !== 'dispatch');
+      run(async () => {
+        await loadSummary();
+        if (t === 'dispatch') await renderJobs('active');
+        else if (t === 'done') await renderJobs('done');
+        else ({ service: renderService, classes: renderClasses, towns: renderTowns, businesses: renderBusinesses, drivers: renderDrivers, applicants: renderApplicants })[t]();
+      });
+    }
+    document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => show(b.dataset.tab));
+    show('dispatch');
+  </script>
+</body>
+</html>
