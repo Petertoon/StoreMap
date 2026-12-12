@@ -559,7 +559,8 @@
       return '<div class="acts">' +
         btn("info", "i-store", "Store Info", r.storeUrl || r.websiteUrl) +
         btn("call", "i-phone", "Call", r.phone ? "tel:" + r.phone : "") +
-        btn("dir", "i-nav", "Directions", dir) + "</div>";
+        btn("dir", "i-nav", "Directions", dir) + "</div>" +
+        (window.lkDeliverBtn ? '<div style="padding:0 8px 10px">' + lkDeliverBtn({ type: "small", pickup: r.address, name: r.name, town: r.city }, "Get your order delivered") + "</div>" : "");
     }
     function rowHtml(r) {
       const open = String(r.id) === openId;
