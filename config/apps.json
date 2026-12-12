@@ -80,6 +80,15 @@
       "price": ""
     },
     {
+      "key": "delivery",
+      "name": "Lokaal Delivery",
+      "tagline": "Dispatch, drivers and towns",
+      "icon": "delivery",
+      "loginUrl": "https://lokaal-delivery.onrender.com/admin",
+      "infoUrl": "",
+      "price": ""
+    },
+    {
       "key": "farm",
       "name": "Farm & Ranch",
       "tagline": "Plan, track and manage your operation",
