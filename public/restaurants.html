@@ -319,7 +319,7 @@
         (tel?'<a class="act" href="tel:'+tel+'">☎ Call</a>':'')+
         (dir?'<a class="act" target="_blank" rel="noopener" href="'+dir+'">Directions</a>':'')+
         (it.website?'<a class="act" target="_blank" rel="noopener" href="'+esc(it.website)+'">Website</a>':'')+
-      '</div></div>';
+      '</div>'+(window.lkDeliverBtn?lkDeliverBtn({type:"food",pickup:it.address,name:it.title,town:it.city},"Get it delivered"):'')+'</div>';
     var acts=$("sheet").querySelectorAll(".act:not(.main)"); if(acts.length%2) acts[acts.length-1].style.gridColumn="1/-1";
     $("pop").classList.add("open");
   }
