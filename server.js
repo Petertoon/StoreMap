@@ -18,6 +18,7 @@ const addItemRouter = require("./routes/additem");
 const cardToolsRouter = require("./routes/cardtools");
 const storeItemsRouter = require("./routes/storeitems");
 const addListingRouter = require("./routes/addlisting");
+const communityPostsRouter = require("./routes/communityposts");
 const debugCollectionsRouter = require("./routes/debug-collections"); // TEMPORARY — remove both debug lines once sites.json is confirmed
 
 const app = express();
@@ -45,6 +46,7 @@ app.use("/api/images", imagesRouter);
 app.use("/api/add-item", addItemRouter);
 app.use("/api/card-tools", cardToolsRouter);
 app.use("/api/store-items", storeItemsRouter);
+app.use("/api/community-posts", communityPostsRouter); // jobs, garage sales, lost & found, town alerts
 app.use("/api/add-listing", addListingRouter); // dealers & agents: Vehicles, Equipment, Properties
 app.use("/api/debug-collections", debugCollectionsRouter); // TEMPORARY
 
