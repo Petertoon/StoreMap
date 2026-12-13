@@ -1,7 +1,9 @@
-
 {
   "extraSites": [
-    { "domain": "lokaalr1.com", "siteIdEnv": "WIX_SITE_ID_R1" }
+    {
+      "domain": "lokaalr1.com",
+      "siteIdEnv": "WIX_SITE_ID_R1"
+    }
   ],
   "listingsCollectionName": "Biz Listings",
   "adPage": "Community",
@@ -13,32 +15,194 @@
   },
   "links": {
     "postEvent": "https://www.lokaalr1.com/submitevents",
-    "podcastsPage": ""
+    "podcastsPage": "",
+    "postTool": "/community-post",
+    "jobPlans": ""
   },
   "regions": {
-    "432 Midland rgn": ["Midland", "Odessa", "Andrews", "Seminole", "Wink", "Big Spring", "Monahans", "Kermit", "Stanton", "Lamesa", "Gardendale", "Pecos", "Crane", "McCamey", "Fort Stockton"],
-    "806 Lubbock rgn": ["Lubbock", "Levelland", "Brownfield", "Plainview", "Slaton", "Wolfforth", "Shallowater", "Idalou", "Post", "Tahoka", "Littlefield", "Abernathy", "Lorenzo", "Ralls"]
+    "432 Midland rgn": [
+      "Midland",
+      "Odessa",
+      "Andrews",
+      "Seminole",
+      "Wink",
+      "Big Spring",
+      "Monahans",
+      "Kermit",
+      "Stanton",
+      "Lamesa",
+      "Gardendale",
+      "Pecos",
+      "Crane",
+      "McCamey",
+      "Fort Stockton"
+    ],
+    "806 Lubbock rgn": [
+      "Lubbock",
+      "Levelland",
+      "Brownfield",
+      "Plainview",
+      "Slaton",
+      "Wolfforth",
+      "Shallowater",
+      "Idalou",
+      "Post",
+      "Tahoka",
+      "Littlefield",
+      "Abernathy",
+      "Lorenzo",
+      "Ralls"
+    ]
   },
   "sections": [
     {
-      "key": "events", "kind": "events", "label": "Community Events", "listTitle": "Community Events",
-      "sources": [ { "domain": "lokaalr1.com", "collectionName": "CommunityEvents", "fields": {} } ]
+      "key": "events",
+      "kind": "events",
+      "label": "Community Events",
+      "listTitle": "Community Events",
+      "sources": [
+        {
+          "domain": "lokaalr1.com",
+          "collectionName": "CommunityEvents",
+          "fields": {}
+        }
+      ]
     },
     {
-      "key": "churches", "kind": "churches", "label": "Churches & Ministries", "listTitle": "Churches & Ministries",
-      "sources": [ { "domain": "lokaalr1.com", "collectionName": "Church Podcast", "fields": {} } ]
+      "key": "churches",
+      "kind": "churches",
+      "label": "Churches & Ministries",
+      "listTitle": "Churches & Ministries",
+      "sources": [
+        {
+          "domain": "lokaalr1.com",
+          "collectionName": "Church Podcast",
+          "fields": {}
+        }
+      ]
     },
     {
-      "key": "podcasts", "kind": "podcasts", "label": "Church Podcasts", "listTitle": "Church Podcasts",
-      "sources": [ { "domain": "lokaalr1.com", "collectionName": "Church Podcast", "fields": {} } ]
+      "key": "podcasts",
+      "kind": "podcasts",
+      "label": "Church Podcasts",
+      "listTitle": "Church Podcasts",
+      "sources": [
+        {
+          "domain": "lokaalr1.com",
+          "collectionName": "Church Podcast",
+          "fields": {}
+        }
+      ]
     },
     {
-      "key": "fundraisers", "kind": "fundraisers", "label": "Fundraisers", "listTitle": "Fundraisers",
-      "sources": [ { "domain": "lokaalr1.com", "collectionName": "Fundraisers", "fields": {} } ]
+      "key": "fundraisers",
+      "kind": "fundraisers",
+      "label": "Fundraisers",
+      "listTitle": "Fundraisers",
+      "sources": [
+        {
+          "domain": "lokaalr1.com",
+          "collectionName": "Fundraisers",
+          "fields": {}
+        }
+      ]
     },
     {
-      "key": "projects", "kind": "projects", "label": "Community Projects", "sub": "Neighbors Helping Neighbors", "listTitle": "Community Projects",
-      "sources": [ { "domain": "lokaalr1.com", "collectionName": "Community Projects", "fields": {} } ]
+      "key": "jobs",
+      "kind": "jobs",
+      "label": "Now Hiring",
+      "sub": "Local jobs",
+      "listTitle": "Now Hiring",
+      "sources": [
+        {
+          "domain": "lokaalr1.com",
+          "collectionName": "Community Posts",
+          "postTypes": [
+            "Job"
+          ],
+          "fields": {}
+        }
+      ]
+    },
+    {
+      "key": "sales",
+      "kind": "sales",
+      "label": "Garage Sales",
+      "sub": "This weekend",
+      "listTitle": "Garage Sales",
+      "sources": [
+        {
+          "domain": "lokaalr1.com",
+          "collectionName": "Community Posts",
+          "postTypes": [
+            "Garage Sale"
+          ],
+          "fields": {}
+        }
+      ]
+    },
+    {
+      "key": "lost",
+      "kind": "lost",
+      "label": "Lost & Found",
+      "sub": "Pets & items",
+      "listTitle": "Lost & Found",
+      "sources": [
+        {
+          "domain": "lokaalr1.com",
+          "collectionName": "Community Posts",
+          "postTypes": [
+            "Lost",
+            "Found"
+          ],
+          "fields": {}
+        }
+      ]
+    },
+    {
+      "key": "alerts",
+      "kind": "alerts",
+      "label": "Town Alerts",
+      "sub": "Roads, weather",
+      "listTitle": "Town Alerts",
+      "sources": [
+        {
+          "domain": "lokaalr1.com",
+          "collectionName": "Community Posts",
+          "postTypes": [
+            "Alert"
+          ],
+          "fields": {}
+        }
+      ]
+    },
+    {
+      "key": "projects",
+      "kind": "projects",
+      "label": "Community Projects",
+      "sub": "Neighbors Helping Neighbors",
+      "listTitle": "Community Projects",
+      "sources": [
+        {
+          "domain": "lokaalr1.com",
+          "collectionName": "Community Projects",
+          "fields": {}
+        }
+      ]
     }
-  ]
+  ],
+  "posts": {
+    "domain": "lokaalr1.com",
+    "collectionName": "Community Posts",
+    "postersCollection": "Alert Posters",
+    "days": 7,
+    "hideAfterReports": 3,
+    "types": [
+      "Job",
+      "Garage Sale",
+      "Lost",
+      "Found",
+      "Alert"
+    ]
+  }
 }
