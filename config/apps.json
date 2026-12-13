@@ -89,6 +89,15 @@
       "price": ""
     },
     {
+      "key": "communityadmin",
+      "name": "Community Posts",
+      "tagline": "Approve posts, town alerts, poster codes",
+      "icon": "church",
+      "loginUrl": "https://storemap-2g9i.onrender.com/community-admin",
+      "infoUrl": "",
+      "price": ""
+    },
+    {
       "key": "farm",
       "name": "Farm & Ranch",
       "tagline": "Plan, track and manage your operation",
