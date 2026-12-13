@@ -116,13 +116,51 @@
   .loading{color:#fff;text-align:center;padding:40px 0}
 </style>
 <link rel="stylesheet" href="/lokaal-theme.css">
+<style>
+  /* Community page: black + ranch colors (black, gold, burgundy, cream) in place of the green.
+     These win over lokaal-theme.css on this page only. */
+  body{--lk-green:#1a1d22;--lk-green2:#2b2f36;--lk-lime:#c9a64a;--lk-gold:#c9a64a;--gold:#8e3b2f;
+       --lk-bg:#f4efe6;--lk-line:#e2d8c4;--lk-soft:#ebe3d3;--lk-text:#1a1d22;
+       --maroon:#1a1d22;--maroon2:#2b2f36;--green:#1a1d22;--g2:#1a1d22;--cream2:#e2d8c4;--tan:#e2d8c4;--ink:#1a1d22;--muted:#6b6258;
+       --ranch:#8e3b2f;--cg:#c9a64a}
+  html body{background:#f4efe6!important}
+  .hero .tx b{color:#1a1d22!important}.hero .tx span{color:#8e3b2f!important}
+  .hero .im{background:linear-gradient(160deg,#d9c7a0,#a8794a)!important}
+  .tile small{display:block;font-size:12px;font-weight:700;color:var(--ranch)!important;margin-top:3px}
+  .tile.wide small{color:var(--ranch)!important}
+  .ev .when{color:#c9a64a!important}
+  .date{background:#23272e!important;color:#fff}.date small{color:#c9a64a}
+  .chip.on{background:#1a1d22!important;border-color:#1a1d22!important;color:#fff!important}
+  .bar i{background:linear-gradient(90deg,#8e3b2f,#c9a64a)!important}
+  .info .big{color:#c9a64a!important}
+  .act.main{background:#1a1d22!important;color:#fff!important}
+  .pimg.blank{background:#1a1d22!important}
+  /* town alerts */
+  .alert{display:flex;gap:12px;align-items:flex-start;width:100%;margin-top:12px;background:#fff4dc;border:1.5px solid #c9a64a;border-radius:16px;padding:12px 14px;text-align:left;color:#5c4508;font:inherit}
+  .alert svg{flex:0 0 22px;margin-top:1px}.alert b{display:block;font-size:15px}.alert span{display:block;font-size:13px;margin-top:2px;line-height:1.4}
+  /* Post to Community */
+  .postbox{margin-top:12px;background:#1a1d22;border-radius:22px;padding:16px;color:#fff}
+  .postbox .hd{display:flex;align-items:center;gap:12px;font-weight:800;font-size:20px}
+  .postbox .g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .postbox a{display:flex;align-items:center;justify-content:center;min-height:46px;background:#fff;color:#1a1d22;font-weight:800;font-size:15px;border-radius:14px;text-decoration:none}
+  /* job / sale / lost rows */
+  .pr{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;background:none;border:0;border-bottom:1px solid #2c3038;text-align:left;color:inherit;font:inherit}
+  .pr:last-child{border-bottom:0}
+  .pr .ic{flex:0 0 52px;height:52px;border-radius:12px;background:#23272e;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .pr .ic img{width:100%;height:100%;object-fit:cover}
+  .pr .t{flex:1;min-width:0}.pr .t b{display:block;font-size:16px;line-height:1.2}
+  .pr .s{font-size:13px;margin-top:3px}
+  .lf{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.5px;padding:3px 7px;border-radius:6px;margin-right:6px;vertical-align:2px}
+  .lf.lost{background:#8e3b2f;color:#fff}.lf.found,.lf.feat{background:#c9a64a!important;color:#1a1d22!important}
+  .report{display:block;margin:14px auto 0;background:none;border:0;color:#e0907c;font:inherit;font-weight:700;text-decoration:underline;min-height:44px}
+</style>
 <script src="/lokaal-house.js" defer></script><!-- shared white minimalist look; remove this line to go back to the old colors -->
 </head>
 <body>
 <div class="wrap">
   <div class="banner">
     <svg viewBox="0 0 32 24" width="58" height="44" fill="#fff"><circle cx="16" cy="6" r="4"/><circle cx="7" cy="8" r="3"/><circle cx="25" cy="8" r="3"/><path d="M9 22c0-5 3-8 7-8s7 3 7 8Z"/><path d="M1 21c0-4 2-7 6-7 1.4 0 2.6.4 3.5 1.1A10 10 0 0 0 8 21Zm30 0c0-4-2-7-6-7-1.4 0-2.6.4-3.5 1.1A10 10 0 0 1 24 21Z"/></svg>
-    <div><h1>Lokaal Community</h1><small>Local Events • Churches • Podcasts • Projects</small></div>
+    <div><h1>Lokaal Community</h1><small>Events • Churches • Jobs • Sales • Lost &amp; Found</small></div>
   </div>
 
   <div class="area">
@@ -142,10 +180,18 @@
 
   <div id="loading" class="loading">Loading community…</div>
   <div id="main" class="hide">
+    <div id="alerts"></div>
     <div id="hero"></div>
     <div class="tiles" id="tiles"></div>
-    <a class="postbtn hide" id="postBtn" target="_blank" rel="noopener">
-      <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 7v10M7 12h10"/></svg>Post a Community Event</a>
+    <div class="postbox" id="postBox">
+      <div class="hd"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#c9a64a" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v10M7 12h10"/></svg>Post to Community</div>
+      <div class="g">
+        <a id="postEvent" target="_blank" rel="noopener">Event</a>
+        <a href="/community-post?type=Job">Job Opening</a>
+        <a href="/community-post?type=Garage%20Sale">Garage Sale</a>
+        <a href="/community-post?type=Lost">Lost &amp; Found</a>
+      </div>
+    </div>
     <div id="body"></div>
   </div>
 </div>
@@ -168,9 +214,14 @@
     churches:'<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v5M10 4h4M4 22V13l8-6 8 6v9M2 14l10-8 10 8M10 22v-4a2 2 0 0 1 4 0v4"/></svg>',
     podcasts:'<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg>',
     fundraisers:'<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11Z"/><path d="M3 14h5l2-3 3 5 2-2h6"/></svg>',
+    jobs:'<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg>',
+    sales:'<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>',
+    lost:'<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="10" r="2"/><circle cx="18" cy="10" r="2"/><circle cx="9.5" cy="5.5" r="2"/><circle cx="14.5" cy="5.5" r="2"/><path d="M8 17c0-3 2-5 4-5s4 2 4 5c0 2-2 3-4 3s-4-1-4-3z"/></svg>',
+    alerts:'<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>',
     projects:'<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 3l9 8M6 9v11h5"/><path d="m14 21 6-6-2-2-6 6v2Z"/></svg>'
   };
-  var GREEN={events:1,fundraisers:1};
+  var GREEN={};
+  var POSTS={jobs:1,sales:1,lost:1,alerts:1};
 
   // ---------- dates (shown in Central time) ----------
   function dparts(t){
@@ -247,16 +298,45 @@
     renderHero();
     var t=D.sections.map(function(s){
       if(s.key==="projects") return '<button class="tile wide'+(s.key===sec?' on':'')+'" data-sec="projects">'+ICON.projects+'<span class="t"><b>'+esc(s.label)+'</b>'+(s.sub?'<small>'+esc(s.sub)+'</small>':'')+'</span>'+(s.ready?CHEV:'<span class="soon">Coming soon</span>')+'</button>';
-      return '<button class="tile'+(GREEN[s.key]?' gr':'')+(s.key===sec?' on':'')+'" data-sec="'+esc(s.key)+'">'+(ICON[s.kind]||ICON.events)+'<b>'+esc(s.label).replace(" &amp; "," &amp;<br>").replace("Community ","Community<br>").replace("Church ","Church<br>")+(s.ready?'':'<small class="sn">Coming soon</small>')+'</b></button>';
+      return '<button class="tile'+(GREEN[s.key]?' gr':'')+(s.key===sec?' on':'')+'" data-sec="'+esc(s.key)+'">'+(ICON[s.kind]||ICON.events)+'<b>'+esc(s.label).replace(" &amp; "," &amp;<br>").replace("Community ","Community<br>").replace("Church ","Church<br>")+(s.ready?(POSTS[s.key]&&s.sub?'<small>'+esc(s.sub)+'</small>':''):'<small class="sn">Coming soon</small>')+'</b></button>';
     }).join("");
     $("tiles").innerHTML=t;
-    var post=D.links&&D.links.postEvent; $("postBtn").classList.toggle("hide",!post); if(post) $("postBtn").href=post;
+    var post=D.links&&D.links.postEvent; $("postEvent").classList.toggle("hide",!post); if(post) $("postEvent").href=post;
+    renderAlerts();
     if(sec) renderBox(); else renderHome();
+  }
+  // ---------- jobs, garage sales, lost & found, town alerts (Community Posts) ----------
+  function postList(k){ return items(k).sort(function(a,b){ return (b.featured?1:0)-(a.featured?1:0) || (b.created||0)-(a.created||0); }); }
+  function postSub(it){
+    if(it.sec==="jobs") return [it.location||it.address, it.category, it.pay].filter(Boolean).join(" · ") || it.city;
+    if(it.sec==="sales") return [it.dates, it.address||it.city].filter(Boolean).join(" · ");
+    return [it.address||it.city, new Date(it.created||Date.now()).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})].filter(Boolean).join(" · ");
+  }
+  function postRow(it){
+    var tag=it.sec==="lost"?'<span class="lf '+(norm(it.postType)==="found"?'found">FOUND':'lost">LOST')+'</span>':(it.featured?'<span class="lf feat">FEATURED</span>':'');
+    return '<button class="pr" data-id="'+esc(it.id)+'"><span class="ic">'+(it.image?'<img loading="lazy" src="'+esc(it.image)+'" alt="">':(ICON[it.sec]||"").replace(/width="44" height="44"/,'width="26" height="26"').replace('stroke="currentColor"','stroke="#c9a64a"'))+'</span>'+
+      '<span class="t"><b>'+tag+esc(it.title)+'</b><span class="s c">'+esc(postSub(it))+'</span></span>'+CHEV+'</button>';
+  }
+  function renderAlerts(){
+    var a=postList("alerts").slice(0,2);
+    $("alerts").innerHTML=a.map(function(it){
+      return '<button class="alert" data-id="'+esc(it.id)+'"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#8a6a12" stroke-width="2" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>'+
+        '<span><b>Town Alert · '+esc(it.title)+'</b><span>'+esc([it.address,it.city].filter(Boolean).join(", "))+(it.desc?' — '+esc(it.desc.slice(0,120))+(it.desc.length>120?'…':''):'')+'</span></span></button>';
+    }).join("");
+  }
+  function postPanel(k,title,empty){
+    var s=secOf(k); if(!s||!s.ready) return "";
+    var list=postList(k).slice(0,3);
+    return '<div class="panel"><h2>'+(ICON[k]||"").replace(/width="44" height="44"/,'width="28" height="28"')+esc(title)+'<button class="va" data-sec="'+k+'">View All ›</button></h2>'+
+      (list.length?list.map(postRow).join(""):'<div class="none">'+esc(empty)+'</div>')+'</div>';
   }
   function renderHome(){
     var up=upcoming().slice(0,3);
     $("body").innerHTML='<div class="panel"><h2>'+CAL+'Upcoming Community Events<button class="va" data-ev="upcoming">View All ›</button></h2>'+
       (up.length?up.map(evRow).join(""):'<div class="none">No upcoming events yet.</div>')+'</div>'+
+      postPanel("jobs","Now Hiring","No job openings posted yet.")+
+      postPanel("sales","Garage Sales","No garage sales posted yet.")+
+      postPanel("lost","Lost & Found","Nothing lost or found right now.")+
       '<div class="panel pastbar"><h2>'+CAL+'Past Community Events<button class="va" data-ev="past">View All ›</button></h2></div>';
   }
   function renderBox(){
@@ -270,6 +350,8 @@
       h+='<div class="chips">'+[["upcoming","Upcoming"],["week","This Week"],["month","This Month"],["past","Past"]].map(function(x){return '<button class="chip'+(evMode===x[0]?' on':'')+'" data-ev="'+x[0]+'">'+x[1]+'</button>';}).join("")+'</div>';
       var now=Date.now(), wk=now+7*864e5, mo=now+31*864e5;
       list=evMode==="past"?past():upcoming().filter(function(it){return evMode==="upcoming"||(it.start||0)<=(evMode==="week"?wk:mo);});
+    } else if(POSTS[s.kind]){
+      list=postList(sec);
     } else if(s.kind==="churches"||s.kind==="podcasts"){
       list.sort(function(a,b){return a.title.localeCompare(b.title);});
     } else {
@@ -277,8 +359,10 @@
     }
     h+='<input class="search" id="q" type="search" placeholder="Search '+esc(s.label.toLowerCase())+'…" value="'+esc(q)+'">';
     list=list.filter(function(it){return !qq||norm(it.title+" "+it.subtitle+" "+it.location+" "+it.desc+" "+it.category).indexOf(qq)>=0;});
-    var row=s.kind==="events"?evRow:(s.kind==="churches"||s.kind==="podcasts")?function(it){return orgRow(it,s.kind);}:function(it){return frRow(it,s.kind);};
-    h+='<div id="list">'+(list.length?list.map(row).join(""):'<div class="none">Nothing found.</div>')+'</div></div>';
+    var row=POSTS[s.kind]?postRow:s.kind==="events"?evRow:(s.kind==="churches"||s.kind==="podcasts")?function(it){return orgRow(it,s.kind);}:function(it){return frRow(it,s.kind);};
+    h+='<div id="list">'+(list.length?list.map(row).join(""):'<div class="none">Nothing found.</div>')+'</div>'+
+      (POSTS[s.kind]&&s.kind!=="alerts"?'<a class="addbtn" style="display:block;margin:4px 12px 12px;text-align:center;padding:12px;border-radius:14px;font-weight:800;text-decoration:none" href="/community-post?type='+({jobs:"Job",sales:"Garage%20Sale",lost:"Lost"}[s.kind])+'">+ Post '+({jobs:"a job",sales:"a garage sale",lost:"lost or found"}[s.kind])+'</a>':'')+
+      (s.kind==="jobs"&&D.links&&D.links.jobPlans?'<a class="addbtn" style="display:block;margin:0 12px 12px;text-align:center;padding:12px;border-radius:14px;font-weight:800;text-decoration:none" target="_blank" rel="noopener" href="'+esc(D.links.jobPlans)+'">★ Feature your job at the top</a>':'')+'</div>';
     $("body").innerHTML=h;
     $("q").oninput=function(){ q=this.value; var pos=this.selectionStart; renderBox(); var n=$("q"); n.focus(); try{n.setSelectionRange(pos,pos);}catch(e){} };
   }
@@ -314,21 +398,30 @@
       (when?'<div class="big">'+esc(when)+'</div>':'')+
       (it.location||it.address?'<div class="c">'+PIN+esc([it.location,it.address].filter(Boolean).join(" — "))+'</div>':'')+
       (it.serviceTimes?'<div class="big">Services: '+esc(it.serviceTimes)+'</div>':'')+
+      (it.post&&it.sec==="lost"?'<span class="lf '+(norm(it.postType)==="found"?'found">FOUND':'lost">LOST')+'</span>':'')+
+      (it.dates?'<div class="big">'+esc(it.dates)+'</div>':'')+
+      (it.pay?'<div class="big">Pay: '+esc(it.pay)+'</div>':'')+
       (it.category?'<span class="pill">'+esc(it.category)+'</span>':'')+
       (pct!=null?'<div class="bar" style="height:14px;margin-top:12px"><i style="width:'+pct+'%"></i></div><div class="big">'+money(it.raised)+' raised of '+money(it.goal)+' goal</div>':'')+
       (it.needs?'<div class="big">Needs: '+esc(it.needs)+'</div>':'')+
       (it.desc?'<p>'+esc(it.desc)+'</p>':'')+
       (it.contactName?'<div class="c" style="margin-top:10px"><b>Contact:</b>&nbsp;'+esc(it.contactName)+'</div>':'')+
-      '<div class="acts">'+acts+'</div></div>';
+      '<div class="acts">'+acts+'</div>'+
+      (it.post&&it.sec!=="alerts"?'<div class="sub" style="margin-top:12px;font-size:13px">Posted '+new Date(it.created||Date.now()).toLocaleDateString("en-US",{month:"short",day:"numeric"})+' by a neighbor. Lokaal doesn\'t check every detail — meet in public and never send money ahead.</div><button class="report" data-report="'+esc(it.id)+'">Report this post</button>':'')+'</div>';
     var a=$("sheet").querySelectorAll(".act"); if(a.length%2) a[a.length-1].classList.add("wide");
     $("pop").classList.add("open");
   }
   function closePop(){$("pop").classList.remove("open");}
 
   document.addEventListener("click",function(e){
-    var t=e.target.closest("[data-sec],[data-id],[data-ev],[data-close],[data-closebox],[data-share]");
+    var t=e.target.closest("[data-sec],[data-id],[data-ev],[data-close],[data-closebox],[data-share],[data-report]");
     if(!t){ if(e.target.id==="pop") closePop(); return; }
     if(t.hasAttribute("data-close")) return closePop();
+    if(t.hasAttribute("data-report")){
+      if(!t.dataset.armed){ t.dataset.armed="1"; t.textContent="Tap again to report"; return; }
+      t.disabled=true; fetch("/api/community-posts/report",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:t.getAttribute("data-report")})})
+        .then(function(r){return r.json();}).then(function(){t.textContent="Thanks. Lokaal will take a look.";}).catch(function(){t.textContent="Couldn't send. Try again later.";});
+      return; }
     if(t.hasAttribute("data-closebox")){ sec=""; q=""; setUrl(); render(); return; }
     if(t.hasAttribute("data-share")){ var u=t.getAttribute("data-share");
       if(navigator.share) navigator.share({title:t.getAttribute("data-title"),url:u}).catch(function(){});
