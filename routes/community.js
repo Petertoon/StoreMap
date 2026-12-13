@@ -104,7 +104,10 @@ const ROLES = {
   contactName: ["contactname", "contact", "pastor", "organizer"],
   phone: ["phone", "contactphone", "phonenumber"],
   email: ["contactemail", "email"],
-  category: ["eventcategory", "category", "type"],
+  category: ["jobtype", "eventcategory", "category", "type"],
+  // Community Posts (routes/communityposts.js): jobs, garage sales, lost & found, town alerts
+  postType: ["posttype"], approved: ["approved"], expires: ["expires"], featured: ["featured"],
+  pay: ["pay"], dates: ["saledates", "dates"], reports: ["reports"],
   link: ["registrationurl", "url", "link", "website", "weburl", "registrationlink", "registerlink", "donatelink", "podcastlink"],
   podcast: ["podcast", "podcasturl", "podcastlink", "rss"],
   serviceTimes: ["servicetimes", "services", "servicetime", "worshiptimes"],
@@ -191,8 +194,16 @@ async function load() {
       d.fieldsSeen = (coll.fields || []).map((x) => `${x.displayName} → ${x.key}`);
       d.fieldMap = f;
       try {
-        const rows = await queryAll(st.c, coll.id);
+        let rows = await queryAll(st.c, coll.id);
         d.itemCount = rows.length;
+        // Community Posts: one collection feeds several sections by its Post Type column.
+        // Only approved posts that haven't expired (7 days) and weren't reported 3+ times show.
+        if (src.postTypes) {
+          const want = src.postTypes.map(norm), now = Date.now();
+          rows = rows.filter((r) => want.includes(norm(r[f.postType])) && r[f.approved] === true &&
+            !(toDate(r[f.expires]) && toDate(r[f.expires]) < now) && !((num(r[f.reports]) || 0) >= 3));
+          d.shown = rows.length;
+        }
         for (const r of rows) {
           const title = text(r[f.title]);
           if (!title) continue;
@@ -224,6 +235,8 @@ async function load() {
             goal, raised,
             needs: text(r[f.needs]),
             created: toDate(r._createdDate) || 0,
+            ...(src.postTypes ? { post: true, postType: text(r[f.postType]), pay: text(r[f.pay]), dates: text(r[f.dates]),
+              featured: r[f.featured] === true, expires: toDate(r[f.expires]) } : {}),
           });
         }
       } catch (e) { d.errors.push("items: " + e.message); }
@@ -256,7 +269,7 @@ async function load() {
   ads.sort((a, b) => a.order - b.order);
 
   return {
-    sections: (cfg.sections || []).map(({ key, label, sub, kind, listTitle, addLink }) => ({ key, label, sub, kind, listTitle, addLink, ready: !!ready[key] })),
+    sections: (cfg.sections || []).map(({ key, label, sub, kind, listTitle, addLink, tile }) => ({ key, label, sub, kind, listTitle, addLink, tile, ready: !!ready[key] })),
     regions: cfg.regions || {},
     welcome: cfg.welcome || {},
     links: cfg.links || {},
@@ -280,3 +293,5 @@ router.get("/", async (req, res) => {
 });
 
 module.exports = router;
+module.exports.findWixCreds = findWixCreds;
+module.exports.clearCache = () => { cache = { at: 0, data: null }; };
