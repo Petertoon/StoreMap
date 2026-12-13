@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Post to Lokaal Community</title>
+<style>
+  :root{--ink:#1a1d22;--ink2:#2b2f36;--gold:#c9a64a;--red:#8e3b2f;--bg:#f4efe6;--card:#fff;--line:#e2d8c4;--soft:#ebe3d3;--muted:#6b6258}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:560px;margin:0 auto;padding:12px 12px 40px}
+  .hide{display:none!important}
+  .top{display:flex;align-items:center;gap:12px;background:var(--ink);color:#fff;border-radius:22px;padding:16px}
+  .top h1{margin:0;font-size:22px}.top small{display:block;color:#cfc6b4;font-size:13px;margin-top:3px}
+  .back{display:inline-flex;align-items:center;gap:4px;margin:10px 2px 0;color:var(--ink);font-weight:700;text-decoration:none;font-size:15px;min-height:44px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:12px}
+  h2{margin:0 0 4px;font-size:18px}
+  .muted{color:var(--muted);font-size:14px;line-height:1.4}
+  .types{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .type{display:flex;flex-direction:column;align-items:flex-start;gap:6px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-height:96px}
+  .type b{font-size:16px}.type span{font-size:13px;color:var(--muted)}
+  .type svg{color:var(--ink)}
+  .type.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--gold)}
+  .type.alert{grid-column:1/-1;flex-direction:row;align-items:center;min-height:0;background:#fff8e6;border-color:#e6cf8f}
+  label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
+  label small{font-weight:500;color:var(--muted)}
+  input,textarea,select{width:100%;font:inherit;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:#fffdf8;color:var(--ink)}
+  input:focus,textarea:focus,select:focus{outline:2px solid var(--gold);border-color:var(--ink)}
+  textarea{min-height:110px;resize:vertical}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two label{margin-top:14px}
+  .seg{display:flex;gap:8px;flex-wrap:wrap}
+  .seg button{flex:1;min-height:44px;border:1.5px solid var(--line);background:#fffdf8;border-radius:12px;font:inherit;font-weight:700;color:var(--ink);cursor:pointer}
+  .seg button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .photo{display:flex;align-items:center;gap:12px;border:1.5px dashed var(--line);border-radius:14px;padding:12px;background:#fffdf8;cursor:pointer}
+  .photo .ph{flex:0 0 72px;height:72px;border-radius:10px;background:var(--soft);overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .photo img{width:100%;height:100%;object-fit:cover}
+  .agree{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:14px;line-height:1.4;margin-top:16px}
+  .agree input{width:22px;height:22px;flex:0 0 22px;margin-top:1px}
+  .go{display:block;width:100%;margin-top:16px;min-height:52px;border:0;border-radius:16px;background:var(--ink);color:#fff;font:inherit;font-weight:800;font-size:18px;cursor:pointer}
+  .go:disabled{opacity:.6}
+  .msg{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:15px;line-height:1.4}
+  .msg.err{background:#f8e3df;color:#7a2318}.msg.ok{background:#efe7d0;color:var(--ink)}
+  .done{text-align:center;padding:26px 16px}
+  .done b{display:block;font-size:22px;margin:8px 0}
+  .done a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;margin-top:14px;padding:0 20px;border-radius:14px;background:var(--ink);color:#fff;font-weight:800;text-decoration:none}
+  .rules{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:13px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/community">‹ Back to Community</a>
+  <div class="top">
+    <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#c9a64a" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v10M7 12h10"/></svg>
+    <div><h1>Post to Community</h1><small>Free for neighbors · Shows for 7 days</small></div>
+  </div>
+
+  <div id="form">
+    <div class="card">
+      <h2>What are you posting?</h2>
+      <div class="types" id="types">
+        <button type="button" class="type" data-type="Job"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg><b>Job Opening</b><span>You're hiring</span></button>
+        <button type="button" class="type" data-type="Garage Sale"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg><b>Garage Sale</b><span>Yard, moving or church sale</span></button>
+        <button type="button" class="type" data-type="Lost"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="10" r="2"/><circle cx="18" cy="10" r="2"/><circle cx="9.5" cy="5.5" r="2"/><circle cx="14.5" cy="5.5" r="2"/><path d="M8 17c0-3 2-5 4-5s4 2 4 5c0 2-2 3-4 3s-4-1-4-3z"/></svg><b>Lost</b><span>A pet or something you lost</span></button>
+        <button type="button" class="type" data-type="Found"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><b>Found</b><span>Something you found</span></button>
+        <a class="type" id="eventLink" target="_blank" rel="noopener" style="text-decoration:none"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><b>Event</b><span>Opens the event form</span></a>
+        <button type="button" class="type" data-type="Alert"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><b>Town Alert</b><span>Poster code needed</span></button>
+      </div>
+    </div>
+
+    <form class="card hide" id="f" novalidate>
+      <h2 id="fTitle">Details</h2>
+      <div class="muted" id="fNote"></div>
+
+      <div id="codeBox" class="hide">
+        <label for="code">Poster code <small>(from Lokaal)</small></label>
+        <input id="code" inputmode="numeric" autocomplete="off">
+      </div>
+
+      <label for="title" id="titleLbl">Title</label>
+      <input id="title" maxlength="80" required>
+
+      <div id="jobBox" class="hide">
+        <label>Job type</label>
+        <div class="seg" id="jobType"><button type="button" class="on">Full time</button><button type="button">Part time</button><button type="button">Seasonal</button></div>
+        <label for="pay">Pay <small>(optional)</small></label>
+        <input id="pay" maxlength="60" placeholder="$15/hr, DOE…">
+      </div>
+
+      <div id="saleBox" class="hide">
+        <label for="saleDates">Days and times</label>
+        <input id="saleDates" maxlength="80" placeholder="Sat Dec 20, 7 AM – 1 PM">
+      </div>
+
+      <div class="two">
+        <div><label for="city">Town</label><select id="city" required></select></div>
+        <div id="addrWrap"><label for="address" id="addrLbl">Address <small>(optional)</small></label><input id="address" maxlength="120"></div>
+      </div>
+
+      <label for="details" id="detailsLbl">Details</label>
+      <textarea id="details" maxlength="1500"></textarea>
+
+      <label>Photo <small>(optional)</small></label>
+      <label class="photo" for="file" style="margin:0;font-weight:500">
+        <span class="ph" id="ph"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#6b6258" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l2-3h4l2 3"/></svg></span>
+        <span id="phTxt">Add a picture</span>
+        <input type="file" id="file" accept="image/*" class="hide">
+      </label>
+
+      <div id="contactBox">
+        <label for="contactName">Your name <small>(shown on the post)</small></label>
+        <input id="contactName" maxlength="60" autocomplete="name">
+        <div class="two">
+          <div><label for="phone">Phone</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel"></div>
+          <div><label for="email">Email</label><input id="email" type="email" autocomplete="email"></div>
+        </div>
+        <div class="muted" style="margin-top:6px">Add a phone or email. It shows on your post so people can reach you.</div>
+      </div>
+
+      <label class="agree" id="agreeBox"><input type="checkbox" id="agree"><span>This is true and local, and follows the posting rules: no selling animals, weapons, alcohol or anything illegal, and no ads for a business outside the job board.</span></label>
+      <ul class="rules"><li>Posts are checked by Lokaal before they show, usually the same day.</li><li>Posts come down by themselves after 7 days.</li></ul>
+      <button class="go" id="go" type="submit">Send post</button>
+      <div id="msg"></div>
+    </form>
+  </div>
+
+  <div class="card done hide" id="done">
+    <svg viewBox="0 0 24 24" width="54" height="54" fill="none" stroke="#c9a64a" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/></svg>
+    <b id="doneTitle">Thanks! Your post is in.</b>
+    <div class="muted" id="doneText"></div>
+    <a href="/community">Back to Community</a>
+  </div>
+</div>
+<script>
+(function(){
+  var API="/api/community-posts";
+  function $(id){return document.getElementById(id);}
+  var type="", photo="", jobType="Full time", busy=false;
+  var COPY={
+    "Job":{t:"Job opening",note:"Free to post. Shows on Now Hiring for 7 days.",title:"Job title",titlePh:"Line cook, ranch hand…",details:"About the job",detailsPh:"Hours, what you need, how to apply",addr:"Business name or address"},
+    "Garage Sale":{t:"Garage sale",note:"Shows on Garage Sales for 7 days.",title:"Title",titlePh:"Moving sale, church rummage sale…",details:"What's for sale",detailsPh:"Furniture, tools, kids' clothes…",addr:"Address"},
+    "Lost":{t:"Lost",note:"Shows on Lost & Found for 7 days. Add a photo if you can.",title:"What's lost",titlePh:"Brown heeler named Rusty",details:"Details",detailsPh:"Where and when you last saw it, anything that helps",addr:"Where it was lost"},
+    "Found":{t:"Found",note:"Shows on Lost & Found for 7 days.",title:"What you found",titlePh:"Set of truck keys",details:"Details",detailsPh:"Where you found it and how to get it back",addr:"Where it was found"},
+    "Alert":{t:"Town alert",note:"For the Chamber of Commerce, city offices and Lokaal. Goes live right away and shows at the top of the Community page.",title:"Alert",titlePh:"Boil water notice",details:"Details",detailsPh:"Which area, how long, who to call",addr:"Area"}
+  };
+  fetch(API+"/options").then(function(r){return r.json();}).then(function(o){
+    var h='<option value="">Pick a town…</option>';
+    Object.keys(o.regions||{}).forEach(function(r){
+      h+='<optgroup label="'+r.replace(/"/g,"")+'">'+(o.regions[r]||[]).map(function(c){return '<option>'+c+'</option>';}).join("")+'</optgroup>';
+    });
+    $("city").innerHTML=h;
+    try{var a=JSON.parse(localStorage.getItem("lokaalCommunityArea")||"null"); if(a&&a.city) $("city").value=a.city;}catch(e){}
+  });
+  fetch("/api/community").then(function(r){return r.json();}).then(function(d){
+    var l=(d.links||{}).postEvent; if(l) $("eventLink").href=l; else $("eventLink").classList.add("hide");
+  }).catch(function(){});
+
+  function pick(t){
+    type=t; var c=COPY[t];
+    [].forEach.call(document.querySelectorAll(".type[data-type]"),function(b){b.classList.toggle("on",b.getAttribute("data-type")===t);});
+    $("f").classList.remove("hide"); $("fTitle").textContent=c.t; $("fNote").textContent=c.note;
+    $("titleLbl").textContent=c.title; $("title").placeholder=c.titlePh;
+    $("detailsLbl").textContent=c.details; $("details").placeholder=c.detailsPh;
+    $("addrLbl").innerHTML=c.addr+(t==="Garage Sale"?"":' <small>(optional)</small>');
+    $("jobBox").classList.toggle("hide",t!=="Job"); $("saleBox").classList.toggle("hide",t!=="Garage Sale");
+    $("codeBox").classList.toggle("hide",t!=="Alert"); $("contactBox").classList.toggle("hide",t==="Alert");
+    $("agreeBox").classList.toggle("hide",t==="Alert");
+    document.querySelector(".rules").classList.toggle("hide",t==="Alert");
+    $("go").textContent=t==="Alert"?"Post alert now":"Send post";
+    $("msg").innerHTML="";
+    setTimeout(function(){$("f").scrollIntoView({behavior:"smooth",block:"start"});},30);
+  }
+  [].forEach.call(document.querySelectorAll(".type[data-type]"),function(b){b.onclick=function(){pick(b.getAttribute("data-type"));};});
+  var want=new URLSearchParams(location.search).get("type"); if(want&&COPY[want]) pick(want);
+  [].forEach.call($("jobType").children,function(b){b.onclick=function(){jobType=b.textContent;[].forEach.call($("jobType").children,function(x){x.classList.toggle("on",x===b);});};});
+
+  // shrink the photo on the phone first so it uploads fast
+  $("file").onchange=function(){
+    var f=this.files[0]; if(!f) return;
+    $("phTxt").textContent="Uploading…"; photo="";
+    var url=URL.createObjectURL(f), img=new Image();
+    img.onload=function(){
+      var k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)), c=document.createElement("canvas");
+      c.width=Math.round(img.naturalWidth*k); c.height=Math.round(img.naturalHeight*k);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url);
+      c.toBlob(function(b){
+        fetch(API+"/photo",{method:"POST",headers:{"Content-Type":"image/jpeg"},body:b}).then(function(r){return r.json();}).then(function(d){
+          if(d.error) throw new Error(d.error);
+          photo=d.image; $("ph").innerHTML='<img alt="" src="'+c.toDataURL("image/jpeg",.6)+'">'; $("phTxt").textContent="Photo added · tap to change";
+        }).catch(function(e){ $("phTxt").textContent=e.message||"The picture didn't upload. Try again."; });
+      },"image/jpeg",.8);
+    };
+    img.onerror=function(){ $("phTxt").textContent="That picture couldn't be opened."; };
+    img.src=url;
+  };
+
+  $("f").onsubmit=function(e){
+    e.preventDefault(); if(busy) return;
+    var body={type:type,title:$("title").value,details:$("details").value,city:$("city").value,address:$("address").value,
+      saleDates:$("saleDates").value,pay:$("pay").value,jobType:type==="Job"?jobType:"",contactName:$("contactName").value,
+      phone:$("phone").value,email:$("email").value,photo:photo,agree:$("agree").checked,code:$("code").value};
+    busy=true; $("go").disabled=true; $("msg").innerHTML="";
+    fetch(API+"/submit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json();}).then(function(d){
+      if(d.error) throw new Error(d.error);
+      $("form").classList.add("hide"); $("done").classList.remove("hide");
+      $("doneTitle").textContent=d.review?"Thanks! Your post is in.":"Your alert is live.";
+      $("doneText").textContent=d.review?"Lokaal checks new posts before they show, usually the same day. It will stay up for "+d.days+" days.":"It shows at the top of the Community page for "+d.days+" days.";
+      window.scrollTo(0,0);
+    }).catch(function(e){
+      $("msg").innerHTML='<div class="msg err"></div>'; $("msg").firstChild.textContent=e.message||"That didn't go through. Try again.";
+    }).then(function(){busy=false;$("go").disabled=false;});
+  };
+})();
+</script>
+</body>
+</html>
