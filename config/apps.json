@@ -35,6 +35,15 @@
       "price": ""
     },
     {
+      "key": "shopfloor",
+      "name": "ShopFloorPOS",
+      "tagline": "Custom fab shops: orders move phase to phase",
+      "icon": "shopfloor",
+      "loginUrl": "",
+      "infoUrl": "",
+      "price": ""
+    },
+    {
       "key": "multipos",
       "name": "MultiPOS",
       "tagline": "Point of sale with your phone as scanner",
@@ -86,7 +95,8 @@
       "icon": "delivery",
       "loginUrl": "https://lokaal-delivery.onrender.com/admin",
       "infoUrl": "",
-      "price": ""
+      "price": "",
+      "show": "login"
     },
     {
       "key": "communityadmin",
@@ -95,7 +105,8 @@
       "icon": "church",
       "loginUrl": "https://storemap-2g9i.onrender.com/community-admin",
       "infoUrl": "",
-      "price": ""
+      "price": "",
+      "show": "login"
     },
     {
       "key": "farm",
