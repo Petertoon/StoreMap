@@ -77,6 +77,7 @@
   function svg(size, body){ return '<svg viewBox="0 0 48 48" width="'+size+'" height="'+size+'" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+body+'</svg>'; }
   var ICONS={
     church:'<path stroke="'+L+'" d="M24 4v7M20.5 7.5h7"/><path stroke="'+L+'" d="M12 24 24 13l12 11M15 22v20h18V22"/><path stroke="'+G+'" d="M21 42v-7a3 3 0 0 1 6 0v7"/><path stroke="'+G+'" d="M40 18v8M44 20v4M8 18v8M4 20v4"/>',
+    shopfloor:'<path stroke="'+L+'" d="M4 40h40M8 40V22l9 6v-6l9 6v-6l9 6V12h6v28"/><circle stroke="'+G+'" cx="17" cy="34" r="2.5"/><circle stroke="'+G+'" cx="26" cy="34" r="2.5"/><path stroke="'+G+'" d="M35 30h3M35 35h3"/>',
     contractor:'<path stroke="'+L+'" d="M5 24 24 8l19 16M10 20v21h28V20"/><path stroke="'+G+'" d="M17 35l10-10M24 22l6 6M22 24l4-4 6 6-4 4"/>',
     multipos:'<rect stroke="'+L+'" x="7" y="7" width="34" height="23" rx="3"/><path stroke="'+L+'" d="M18 38h12M24 30v8"/><path stroke="'+G+'" d="M13 13h8v6h-8zM27 13h8v6h-8zM13 22h8M27 22h8"/>',
     papa:'<rect stroke="'+L+'" x="11" y="8" width="26" height="34" rx="3"/><path stroke="'+L+'" d="M19 5h10v6H19z"/><path stroke="'+G+'" d="M17 19h14M17 25h14M17 31h7"/><path stroke="'+G+'" d="M28 33l2 2 4-5"/>',
@@ -88,7 +89,9 @@
     delivery:'<path stroke="'+L+'" d="M4 14h22v18H4zM26 20h9l7 7v5H26z"/><circle stroke="'+G+'" cx="12" cy="36" r="4"/><circle stroke="'+G+'" cx="34" cy="36" r="4"/><path stroke="'+G+'" d="M9 21h9M9 26h6"/>',
     farm:'<path stroke="'+L+'" d="M7 42V20L24 8l17 12v22z"/><path stroke="'+G+'" d="M17 42V29h14v13M17 29l14 13M31 29 17 42M20 20h8"/>'
   };
-  function icon(k,size){ return svg(size, ICONS[k]||ICONS.multipos); }
+  // a = an app; its own picture (Icon Image in the CMS) wins over the built-in icon name
+  // built-in icon names: church, bible, contractor, shopfloor, multipos, papa, mama, sds, kds, farm, farmgame, delivery
+  function icon(k,size,img){ return img?'<img src="'+esc(img)+'" alt="" style="width:'+size+'px;height:'+size+'px;object-fit:contain;border-radius:10px">':svg(size, ICONS[k]||ICONS.multipos); }
 
   fetch("/api/apps").then(function(r){return r.json();}).then(function(D){
     if(D.error) throw new Error(D.error);
@@ -98,15 +101,15 @@
     $("solTitle").textContent=D.solutionsTitle||"Lokaalapp Solutions";
     $("solNote").textContent=D.solutionsNote||"";
     var apps=D.apps||[];
-    $("logins").innerHTML=apps.map(function(a){
+    $("logins").innerHTML=apps.filter(function(a){return a.show!=="solutions";}).map(function(a){
       var on=!!a.loginUrl;
-      return '<'+(on?'a href="'+esc(a.loginUrl)+'" target="_blank" rel="noopener"':'div')+' class="row'+(on?'':' off')+'"><span class="ic">'+icon(a.icon,30)+'</span>'+
+      return '<'+(on?'a href="'+esc(a.loginUrl)+'" target="_blank" rel="noopener"':'div')+' class="row'+(on?'':' off')+'"><span class="ic">'+icon(a.icon,30,a.image)+'</span>'+
         '<span class="t"><b>'+esc(a.name)+'</b><span class="s">'+esc(a.tagline||"")+'</span></span><span class="go">'+(on?'Log in ›':'Coming soon')+'</span></'+(on?'a':'div')+'>';
     }).join("");
-    $("grid").innerHTML=apps.map(function(a){
+    $("grid").innerHTML=apps.filter(function(a){return a.show!=="login";}).map(function(a){
       var on=!!a.infoUrl;
       return '<'+(on?'a href="'+esc(a.infoUrl)+'" target="_blank" rel="noopener"':'div')+' class="card'+(a.wide?' wide':'')+(on?'':' soon')+'">'+
-        '<div class="art">'+icon(a.icon,a.wide?76:64)+'</div><div class="body"><b>'+esc(a.name)+'</b><span class="s">'+esc(a.tagline||"")+'</span>'+
+        '<div class="art">'+icon(a.icon,a.wide?76:64,a.image)+'</div><div class="body"><b>'+esc(a.name)+'</b><span class="s">'+esc(a.tagline||"")+'</span>'+
         (a.price?'<span class="price">'+esc(a.price)+'</span>':'')+
         '<span class="cta">'+(on?'<i>★</i> Learn more':'Coming soon')+'</span></div></'+(on?'a':'div')+'>';
     }).join("");
