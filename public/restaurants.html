@@ -84,6 +84,42 @@
   .act.main{background:var(--lime);color:#1a1d22;border-color:var(--lime);grid-column:1/-1;font-size:17px}
   .act.off{opacity:.45;pointer-events:none}
   .loading{text-align:center;padding:40px 0;color:var(--muted)}
+
+  /* Weekly $20 Meal Drawing card: deep red + gold */
+  .draw{margin-top:12px;border-radius:22px;background:#8b2c22;color:#fff;padding:14px 14px 12px;box-shadow:0 4px 16px rgba(139,44,34,.28)}
+  .draw .dtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .draw .dlbl{font-size:12px;font-weight:800;letter-spacing:2px;color:#f2d58a}
+  .draw .dpill{font-size:12px;font-weight:800;color:#8b2c22;background:#f2d58a;border-radius:999px;padding:4px 10px;white-space:nowrap}
+  .draw .dmain{display:flex;gap:12px;align-items:center;margin-top:10px}
+  .draw .dbadge{flex:0 0 64px;height:64px;border-radius:16px;border:2px solid #f2d58a;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f2d58a;line-height:1}
+  .draw .dbadge b{font-size:24px}.draw .dbadge small{font-size:11px;font-weight:800;letter-spacing:1px;margin-top:3px}
+  .draw h3{margin:0;font-size:18px;line-height:1.2;color:#fff}
+  .draw p{margin:4px 0 0;font-size:13px;color:#f6e3d9;line-height:1.35}
+  .draw .dform{display:flex;gap:8px;margin-top:12px}
+  .draw .dform input{flex:1;min-width:0;border:0;border-radius:12px;padding:12px;font-size:17px;color:#1c2a20;background:#fff}
+  .draw .dbtn{flex:0 0 auto;border:0;border-radius:12px;padding:12px 16px;font-weight:800;font-size:16px;background:#f2d58a;color:#5a1a12}
+  .draw .dbtn.wide{width:100%;margin-top:12px}
+  .draw .dbtn:disabled{opacity:.6}
+  .draw .dchk{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px;color:#f6e3d9;line-height:1.3}
+  .draw .dchk input{margin:1px 0 0;width:18px;height:18px;flex:0 0 auto;accent-color:#f2d58a}
+  .draw .dsmall{font-size:12px;color:#f0cfc4;margin-top:8px;line-height:1.35}
+  .draw .dlink{background:none;border:0;padding:0;color:#f2d58a;font-size:13px;font-weight:700;text-decoration:underline}
+  .draw .ddone{margin-top:12px;background:#0003;border-radius:12px;padding:11px 12px;font-weight:700;font-size:15px}
+  .draw .ddone b{color:#f2d58a}
+  .draw .derr{margin-top:8px;background:#fff;color:#8b2c22;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:700}
+  .draw .dweek{display:flex;gap:5px;margin-top:10px}
+  .draw .dweek span{flex:1;text-align:center;font-size:11px;font-weight:800;border-radius:8px;padding:6px 0;background:#0003;color:#f0cfc4}
+  .draw .dweek span.on{background:#f2d58a;color:#8b2c22}
+  .draw .dweek span.today{box-shadow:inset 0 0 0 1.5px #f2d58a}
+  .draw .dcount{font-size:13px;color:#f6e3d9;margin-top:6px}
+  .draw .dfoot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid #ffffff2b;font-size:12px;color:#f0cfc4}
+  .draw .dfoot b{color:#fff}.draw .dfoot a{color:#f2d58a;font-weight:700}
+  .row .dtag{display:inline-block;margin-top:4px;font-size:10px;font-weight:800;letter-spacing:.5px;color:#8b2c22;background:#f2d58a;border-radius:6px;padding:3px 7px}
+  /* Buy an Ad card (bottom) */
+  .owner.adcard{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;background:#fff8e6;color:#1c2a20;border:1.5px solid #c9a64a;box-shadow:none}
+  .owner.adcard small{color:#6b6f68}.owner.adcard .t{flex:1;display:flex;flex-direction:column;gap:3px}
+  .owner.adcard .oic{background:#1a1d22;color:#f2d58a;flex:0 0 auto}
+  .owner.adcard .pill{flex:0 0 auto;background:#1a1d22;color:#fff;border-radius:999px;padding:7px 12px;font-weight:800;font-size:13px;white-space:nowrap}
 </style>
 <script src="/lokaal-house.js" defer></script>
 </head>
@@ -101,6 +137,7 @@
   </div>
   <a class="mapbar hide" id="mapBar" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>View on Map</a>
   <div id="adBox"></div>
+  <div id="drawBox"></div>
   <div class="loading" id="loading">Loading restaurants…</div>
   <div id="main" class="hide">
     <div class="chips" id="chips"></div>
@@ -109,6 +146,10 @@
     <div class="owner-row">
       <a class="owner" href="/add-restaurant"><span class="oic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span><b>Add Your Restaurant</b><small>Snap your menu · online menu is free</small></a>
       <a class="owner" href="/add-restaurant?upgrade=1"><span class="oic gold"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><b>Kitchen Upgrades</b><small>Phone &amp; kiosk orders to your kitchen · no POS needed</small></a>
+    </div>
+    <div class="owner-head">ADVERTISE</div>
+    <div class="owner-row">
+      <a class="owner adcard" id="buyAd" href="https://www.lokaalhome1.com/ad-plans-restaurants" target="_blank" rel="noopener"><span class="oic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></span><span class="t"><b>Buy an Ad</b><small>Put your business in front of local diners · 3 ads rotate · not for restaurants</small></span><span class="pill">Buy an Ad ›</span></a>
     </div>
   </div>
 </div>
@@ -249,17 +290,14 @@
     $("regionLbl").textContent=region?region.replace(/ rgn$/i," Region"):"All Regions";
     $("cityLbl").textContent=city||"All Cities";
   }
-  $("regionSel").onchange=function(){region=this.value;city="";store(AREA_KEY,{region:region,city:city});fillPickers();render();};
+  $("regionSel").onchange=function(){region=this.value;city="";store(AREA_KEY,{region:region,city:city});fillPickers();render();loadDraw();};
   $("citySel").onchange=function(){city=this.value;store(AREA_KEY,{region:region,city:city});fillPickers();render();};
 
   // ---------- ads ----------
   function renderAd(){
     var box=$("adBox"), ads=D.ads||[];
     if(!ads.length){
-      var h=D.houseAd||{}; if(!h.title){box.innerHTML="";return;}
-      var al=D.addLink||"/add-restaurant";
-      box.innerHTML='<a href="'+esc(al)+'"'+(/^https?:/.test(al)?' target="_blank" rel="noopener"':'')+' class="house"><b>'+esc(h.title)+'</b><span>'+esc(h.text||"")+'</span></a>';
-      return;
+      box.innerHTML=""; return; // no paid ads: nothing at the top (owner cards + Buy an Ad are at the bottom)
     }
     var a=ads[adIdx%ads.length];
     box.innerHTML='<'+(a.link?'a href="'+esc(a.link)+'" target="_blank" rel="noopener"':'div')+' class="ad"><img src="'+esc(a.image)+'" alt=""><span class="tag">AD</span>'+
@@ -294,11 +332,93 @@
     $("listTitle").textContent=(city?"RESTAURANTS IN "+city:"RESTAURANTS NEAR YOU").toUpperCase();
     $("list").innerHTML=list.length?list.map(function(it){
       return '<button class="row" data-id="'+esc(it.id)+'"><div class="ph">'+(it.image?'<img loading="lazy" src="'+esc(it.image)+'" alt="">':'')+(it.featured?'<span class="ft">FEATURED</span>':'')+'</div>'+
-        '<div class="t"><b>'+esc(it.title)+'</b>'+(it.cuisine?'<div class="cu">'+esc(it.cuisine)+'</div>':'')+(it.city?'<div class="c">'+esc(it.city)+', TX</div>':'')+statusHtml(it)+'</div>'+
+        '<div class="t"><b>'+esc(it.title)+'</b>'+(isDrawRest(it)?'<span class="dtag">THIS WEEK\'S $'+esc(DW.week.prize)+' DRAWING</span>':'')+(it.cuisine?'<div class="cu">'+esc(it.cuisine)+'</div>':'')+(it.city?'<div class="c">'+esc(it.city)+', TX</div>':'')+statusHtml(it)+'</div>'+
         '<span class="go">Menu ›</span></button>';
     }).join(""):'<div class="none">No restaurants here yet'+(filter!=="all"?' for this filter':'')+'.</div>';
   }
   function render(){ renderChips(); renderList(); }
+
+  // ---------- weekly $20 meal drawing ----------
+  // Runs on the Lokaal Delivery server. The phone is confirmed once with a texted code; after that this phone remembers it.
+  var DRAW_API="https://lokaal-delivery.onrender.com/api/drawing", DRAW_KEY="lokaalDraw";
+  var DW=null, dState={step:"phone",phone:"",err:""}, dBusy=false;
+  function dTok(v){ try{ if(v===undefined) return localStorage.getItem(DRAW_KEY)||""; if(v) localStorage.setItem(DRAW_KEY,v); else localStorage.removeItem(DRAW_KEY);}catch(e){ if(v!==undefined) window._dtok=v; return window._dtok||""; } }
+  function isDrawRest(it){ return !!(DW&&DW.week&&norm(it.title)===norm(DW.week.restaurant)); }
+  function dCall(path,body){
+    var h={"Content-Type":"application/json"}, t=dTok(); if(t) h.Authorization="Bearer "+t;
+    return fetch(DRAW_API+path,body?{method:"POST",headers:h,body:JSON.stringify(body)}:{headers:h}).then(function(r){
+      return r.json().catch(function(){return {};}).then(function(d){ if(!r.ok){ var e=new Error(d.error||"Something went wrong. Try again."); e.status=r.status; throw e;} return d; });
+    });
+  }
+  function loadDraw(){
+    if(D&&D.drawingApi) DRAW_API=D.drawingApi;
+    dCall("/current?region="+encodeURIComponent(region)).then(function(d){
+      DW=d; if(dTok()&&!d.me) dTok(null); // sign-in no longer good
+      dState.step=d.me?(d.me.enteredToday?"done":"tap"):(dState.step==="code"?"code":"phone");
+      renderDraw(); if(D) renderList();
+    }).catch(function(){ DW=null; renderDraw(); });
+  }
+  function addDays(ymd,n){ var p=ymd.split("-"), t=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]+n)); return t.toISOString().slice(0,10); }
+  function weekHtml(){
+    var w=DW.week, days=(DW.me&&DW.me.days)||[], names=["Su","M","Tu","W","Th","F","Sa"], n=0;
+    var h=names.map(function(nm,i){ var d=addDays(w.weekStart,i), on=days.indexOf(d)>=0; if(on) n++;
+      return '<span class="'+(on?'on':'')+(d===DW.today?' today':'')+'">'+nm+'</span>'; }).join("");
+    return '<div class="dweek">'+h+'</div><div class="dcount">You\'ve entered '+n+' of 7 days'+(n>1?' · '+n+' chances to win':'')+'</div>';
+  }
+  function renderDraw(){
+    var box=$("drawBox");
+    if(!DW||(!DW.week&&!DW.justClosed)){ box.innerHTML=""; return; }
+    var rules='<a href="'+esc(DW.rules)+'" target="_blank" rel="noopener">No purchase necessary · Rules</a>';
+    if(!DW.week){
+      box.innerHTML='<div class="draw"><div class="dtop"><span class="dlbl">WEEKLY DRAWING</span><span class="dpill">Entries closed</span></div>'+
+        '<div class="dmain"><div class="dbadge"><b>$20</b><small>MEAL</small></div><div><h3>'+(DW.justClosed.drawn?'This week\'s winner has been drawn!':'Drawing this week\'s winner…')+'</h3>'+
+        '<p>The winner gets a text. A new drawing opens Sunday, so come back and enter.</p></div></div><div class="dfoot"><span></span>'+rules+'</div></div>';
+      return;
+    }
+    var w=DW.week, sat=addDays(w.weekStart,6)===DW.today, s=dState, body="";
+    if(!DW.texting){
+      body='<div class="ddone">Entries open soon. Check back shortly!</div>';
+    } else if(s.step==="done"){
+      body='<div class="ddone">✓ Entered for <b>'+esc(DW.me.phone)+'</b>. '+(sat?'Good luck! The winner is drawn at noon today.':'Come back tomorrow!')+'</div>'+weekHtml();
+    } else if(s.step==="tap"){
+      body='<button class="dbtn wide" data-draw="enter"'+(dBusy?' disabled':'')+'>Enter today as '+esc(DW.me.phone)+'</button>'+weekHtml()+
+        '<div class="dsmall"><button class="dlink" data-draw="notme">Not your number?</button></div>';
+    } else if(s.step==="code"){
+      body='<p style="margin-top:12px">Enter the 6-digit code we texted to <b>'+esc(s.masked)+'</b>.</p>'+
+        '<div class="dform"><input id="dCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Code"><button class="dbtn" data-draw="verify"'+(dBusy?' disabled':'')+'>Confirm</button></div>'+
+        '<div class="dsmall"><button class="dlink" data-draw="again">Send a new code</button> · <button class="dlink" data-draw="notme">Use a different number</button></div>';
+    } else {
+      body='<div class="dform"><input id="dPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Your mobile number" value="'+esc(s.phone)+'"><button class="dbtn" data-draw="send"'+(dBusy?' disabled':'')+'>Enter</button></div>'+
+        '<label class="dchk"><input type="checkbox" id="dAdult"'+(s.adult?' checked':'')+'><span>I\'m 18 or older and agree to the Rules.</span></label>'+
+        '<label class="dchk"><input type="checkbox" id="dDeals"'+(s.deals?' checked':'')+'><span>Also text me local deals (optional).</span></label>'+
+        '<div class="dsmall">We\'ll text you a code to confirm your number, and again only if you win. We never sell or share your number. Msg &amp; data rates may apply.</div>';
+    }
+    box.innerHTML='<div class="draw"><div class="dtop"><span class="dlbl">WEEKLY DRAWING</span><span class="dpill">'+(sat?'Ends today at noon':'Ends Saturday')+'</span></div>'+
+      '<div class="dmain"><div class="dbadge"><b>$'+esc(w.prize)+'</b><small>MEAL</small></div><div><h3>Win a $'+esc(w.prize)+' meal at '+esc(w.restaurant)+'</h3><p>Enter free once a day. Winner drawn every Saturday.</p></div></div>'+
+      body+(s.err?'<div class="derr">'+esc(s.err)+'</div>':'')+
+      '<div class="dfoot"><span>'+(w.sponsor?'This week sponsored by '+(w.sponsorLink?'<a href="'+esc(w.sponsorLink)+'" target="_blank" rel="noopener"><b>'+esc(w.sponsor)+'</b></a>':'<b>'+esc(w.sponsor)+'</b>'):'')+'</span>'+rules+'</div></div>';
+  }
+  function dKeep(){ var p=$("dPhone"),a=$("dAdult"),d=$("dDeals"),c=$("dCode"); if(c) dState.code=c.value; if(p) dState.phone=p.value; if(a) dState.adult=a.checked; if(d) dState.deals=d.checked; }
+  function dRun(fn){ if(dBusy) return; dKeep(); dState.err=""; dBusy=true; renderDraw();
+    fn().catch(function(e){ dState.err=e.message; if(e.status===401){ dTok(null); DW.me=null; dState.step="phone"; } })
+      .then(function(){ dBusy=false; renderDraw(); }); }
+  function dEntered(r){ if(r.token) dTok(r.token); DW.me={phone:r.phone,days:r.days,enteredToday:true}; dState.step="done"; renderList(); }
+  function drawAction(act){
+    if(act==="send"||act==="again") return dRun(function(){
+      if(act==="send"){ if(!/^\D*1?\D*(\d\D*){10}$/.test(dState.phone)) return Promise.reject(new Error("Enter your 10-digit mobile number."));
+        if(!dState.adult) return Promise.reject(new Error("Please check the box to confirm you're 18 or older.")); }
+      return dCall("/send-code",{phone:dState.phone,adult:true}).then(function(r){ dState.masked=r.phone; dState.step="code"; });
+    });
+    if(act==="verify") return dRun(function(){
+      var c=String(dState.code||"").replace(/\D/g,"");
+      if(c.length!==6) return Promise.reject(new Error("Enter the 6-digit code from the text."));
+      return dCall("/verify",{phone:dState.phone,code:c,deals:!!dState.deals,region:region}).then(dEntered);
+    });
+    if(act==="enter") return dRun(function(){ return dCall("/enter",{region:region}).then(dEntered); });
+    if(act==="notme"){ dTok(null); if(DW) DW.me=null; dState={step:"phone",phone:"",err:""}; renderDraw(); }
+  }
+  document.addEventListener("click",function(e){ var b=e.target.closest("[data-draw]"); if(b){ e.preventDefault(); drawAction(b.getAttribute("data-draw")); } });
+  document.addEventListener("keydown",function(e){ if(e.key!=="Enter") return; if(e.target.id==="dPhone") drawAction("send"); if(e.target.id==="dCode") drawAction("verify"); });
 
   // ---------- popup ----------
   function openItem(id){
@@ -340,7 +460,8 @@
     if(D.mapLink){ $("mapBar").href=D.mapLink; $("mapBar").classList.remove("hide"); }
     if(D.addLink){ $("addBtn").href=D.addLink; $("addBtn").classList.remove("hide"); }
     $("loading").classList.add("hide"); $("main").classList.remove("hide");
-    fillPickers(); renderAd(); render();
+    if(D.advertiseLink||(D.advertise&&D.advertise.link)) $("buyAd").href=D.advertiseLink||D.advertise.link;
+    fillPickers(); renderAd(); render(); loadDraw();
     var want=new URLSearchParams(location.search).get("item"); if(want) openItem(want); // link from the home page search
     setInterval(renderList,60000); // keep open/closed current
   }).catch(function(e){ $("loading").textContent="Couldn't load restaurants. "+e.message; });
