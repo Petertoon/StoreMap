@@ -336,6 +336,13 @@
       '<a class="small-card" href="/add-listing?type='+T+'"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><b>Add Properties</b><small>Put your properties on this page</small></a>'+
       '<a class="small-card" href="'+esc(su.feature||"https://www.lokaalhome1.com/property-plans")+'" target="_blank" rel="noopener"><span class="ic gold"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg></span><b>Get More Spots</b><small>First listing free · more with a plan</small></a>'+
       '<a class="small-card wide" href="/add-listing?type='+T+'&signup=1"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6"/></svg></span><span><b>New Agent? Sign Up</b><small>Get your agent code online in a minute</small></span></a>'+
+      '</div>'+adRow();
+  }
+  // Buy an Ad card under the agent buttons -> this page's ad plans
+  function adRow(){
+    var h=(D.advertise&&D.advertise.link)||"https://www.lokaalhome1.com/ad-plans-properties";
+    return '<div class="owner-head">ADVERTISE</div><div class="owner-row">'+
+      '<a class="small-card wide" href="'+esc(h)+'" target="_blank" rel="noopener"><span class="ic gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1Z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg></span><span><b>Buy an Ad</b><small>Your business at the top of this page · 3 ads rotate</small></span></a>'+
       '</div>';
   }
   function signupBtns(){
