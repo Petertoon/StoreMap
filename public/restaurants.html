@@ -390,8 +390,7 @@
     } else {
       body='<div class="dform"><input id="dPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Your mobile number" value="'+esc(s.phone)+'"><button class="dbtn" data-draw="send"'+(dBusy?' disabled':'')+'>Enter</button></div>'+
         '<label class="dchk"><input type="checkbox" id="dAdult"'+(s.adult?' checked':'')+'><span>I\'m 18 or older and agree to the Rules.</span></label>'+
-        '<label class="dchk"><input type="checkbox" id="dDeals"'+(s.deals?' checked':'')+'><span>Also text me local deals (optional).</span></label>'+
-        '<div class="dsmall">We\'ll text you a code to confirm your number, and again only if you win. We never sell or share your number. Msg &amp; data rates may apply.</div>';
+        '<div class="dsmall">We\'ll text you a code to confirm your number, and again only if you win. We never sell or share your number. Msg &amp; data rates may apply. Reply STOP to stop, HELP for help. <a href="https://lokaal-delivery.onrender.com/privacy.html" target="_blank" rel="noopener" style="color:#f2d58a">Privacy Policy</a></div>';
     }
     box.innerHTML='<div class="draw"><div class="dtop"><span class="dlbl">WEEKLY DRAWING</span><span class="dpill">'+(sat?'Ends today at noon':'Ends Saturday')+'</span></div>'+
       '<div class="dmain"><div class="dbadge"><b>$'+esc(w.prize)+'</b><small>MEAL</small></div><div><h3>Win a $'+esc(w.prize)+' meal at '+esc(w.restaurant)+'</h3><p>Enter free once a day. Winner drawn every Saturday.</p></div></div>'+
