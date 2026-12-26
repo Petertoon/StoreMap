@@ -118,6 +118,19 @@
   .hide{display:none!important}
 </style>
 <link rel="stylesheet" href="/lokaal-theme.css">
+<style>
+  /* readable words on the two picture tiles (wins over lokaal-theme.css) */
+  #tiles .tile b,#tiles .tile svg{color:#fff!important;stroke:#fff}
+  #tiles .tile b{text-shadow:0 1px 3px #000,0 0 10px #000c}
+  #tiles .tile .bg{filter:brightness(.38) saturate(1.05)!important}
+  /* Buy an Ad bar at the bottom */
+  .buyad{display:flex!important;align-items:center;gap:12px;margin-top:12px;padding:14px;border-radius:18px;background:#fff8e6!important;
+         border:2px solid #c9a64a!important;color:#1a1d22!important;text-decoration:none;box-shadow:0 2px 8px #0002}
+  .buyad.hide{display:none!important}
+  .buyad svg{flex:0 0 34px;color:#8e3b2f}
+  .buyad .t{flex:1;min-width:0}.buyad b{display:block;font-size:17px;color:#1a1d22}.buyad span{display:block;font-size:13px;color:#5c4508;margin-top:2px}
+  .buyad .go{flex:none;background:#1a1d22;color:#fff!important;font-weight:800;border-radius:999px;padding:10px 14px;white-space:nowrap;font-size:14px}
+</style>
 <script src="/lokaal-house.js" defer></script><!-- shared white minimalist look; remove this line to go back to the old colors -->
 </head>
 <body>
@@ -155,6 +168,11 @@
       <span class="t"><b>All Exchange Items</b><i>Browse all buy, sell, and trade items</i></span>
       <span class="go">View All ›</span>
     </button>
+    <a class="buyad hide" id="buyAd" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1Z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg>
+      <span class="t"><b>Advertise on Exchange</b><span>Put your business where local buyers look first</span></span>
+      <span class="go">Buy an Ad ›</span>
+    </a>
   </section>
 
   <!-- LIST SCREEN -->
@@ -256,6 +274,8 @@
       var pic = (D.items.filter(function(it){ return it.site===s.key && it.image && inArea(it); })[0] || D.items.filter(function(it){ return it.site===s.key && it.image; })[0] || {}).image;
       return '<button class="tile" data-site="'+esc(s.key)+'">'+(pic?'<span class="bg" style="background-image:url(\''+esc(pic)+'\')"></span>':'')+(ICONS[s.icon]||ICONS.home)+'<b>'+esc(s.label)+'</b><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="3"><path d="m9 6 6 6-6 6"/></svg></button>';
     }).join("");
+    var adHref = D.advertise && D.advertise.link;
+    $("buyAd").classList.toggle("hide", !adHref); if(adHref) $("buyAd").href = adHref;
     var rec = D.items.filter(inArea).slice(0,6);
     $("recent").innerHTML = rec.length ? rec.map(rowHtml).join("") : '<div class="none">No items in this area yet.</div>';
   }
