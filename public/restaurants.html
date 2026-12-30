@@ -114,6 +114,8 @@
   .draw .dcount{font-size:13px;color:#f6e3d9;margin-top:6px}
   .draw .dfoot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid #ffffff2b;font-size:12px;color:#f0cfc4}
   .draw .dfoot b{color:#fff}.draw .dfoot a{color:#f2d58a;font-weight:700}
+  .draw .dwon{margin-top:12px;background:#f2d58a;color:#5a1a12;border-radius:12px;padding:12px;font-weight:700;font-size:15px;line-height:1.35}
+  .draw .dwon b{font-size:18px;display:block;margin-bottom:2px}
   .row .dtag{display:inline-block;margin-top:4px;font-size:10px;font-weight:800;letter-spacing:.5px;color:#8b2c22;background:#f2d58a;border-radius:6px;padding:3px 7px}
   /* Buy an Ad card (bottom) */
   .owner.adcard{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;background:#fff8e6;color:#1c2a20;border:1.5px solid #c9a64a;box-shadow:none}
@@ -358,6 +360,13 @@
       renderDraw(); if(D) renderList();
     }).catch(function(){ DW=null; renderDraw(); });
   }
+  function wonBox(){
+    var m=DW&&DW.me&&DW.me.won; if(!m) return "";
+    var by=new Date(m.claimBy).toLocaleDateString("en-US",{month:"short",day:"numeric"});
+    var tel=String(DW.contactPhone||"").replace(/[^\d+]/g,"");
+    return '<div class="dwon"><b>🎉 You won!</b>A $'+esc(m.prize)+' meal at '+esc(m.restaurant)+'. We\'ll call you at '+esc(DW.me.phone)+
+      (tel?', or call us at <a href="tel:'+esc(tel)+'" style="color:#5a1a12">'+esc(DW.contactPhone)+'</a>':'')+'. Claim by '+esc(by)+'.</div>';
+  }
   function addDays(ymd,n){ var p=ymd.split("-"), t=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]+n)); return t.toISOString().slice(0,10); }
   function weekHtml(){
     var w=DW.week, days=(DW.me&&DW.me.days)||[], names=["Su","M","Tu","W","Th","F","Sa"], n=0;
@@ -367,15 +376,19 @@
   }
   function renderDraw(){
     var box=$("drawBox");
-    if(!DW||(!DW.week&&!DW.justClosed)){ box.innerHTML=""; return; }
+    if(!DW||(!DW.week&&!DW.justClosed&&!(DW.me&&DW.me.won))){ box.innerHTML=""; return; }
+    if(!DW.week&&!DW.justClosed){ // won, but no drawing running right now
+      box.innerHTML='<div class="draw"><div class="dtop"><span class="dlbl">WEEKLY DRAWING</span></div>'+wonBox()+'</div>'; return;
+    }
     var rules='<a href="'+esc(DW.rules)+'" target="_blank" rel="noopener">No purchase necessary · Rules</a>';
     if(!DW.week){
       box.innerHTML='<div class="draw"><div class="dtop"><span class="dlbl">WEEKLY DRAWING</span><span class="dpill">Entries closed</span></div>'+
         '<div class="dmain"><div class="dbadge"><b>$20</b><small>MEAL</small></div><div><h3>'+(DW.justClosed.drawn?'This week\'s winner has been drawn!':'Drawing this week\'s winner…')+'</h3>'+
-        '<p>The winner gets a text. A new drawing opens Sunday, so come back and enter.</p></div></div><div class="dfoot"><span></span>'+rules+'</div></div>';
+        '<p>We call the winner. A new drawing opens Sunday, so come back and enter.</p></div></div>'+wonBox()+'<div class="dfoot"><span></span>'+rules+'</div></div>';
       return;
     }
     var w=DW.week, sat=addDays(w.weekStart,6)===DW.today, s=dState, body="";
+    var wonHtml=wonBox();
     if(!DW.texting){
       body='<div class="ddone">Entries open soon. Check back shortly!</div>';
     } else if(s.step==="done"){
@@ -390,11 +403,11 @@
     } else {
       body='<div class="dform"><input id="dPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Your mobile number" value="'+esc(s.phone)+'"><button class="dbtn" data-draw="send"'+(dBusy?' disabled':'')+'>Enter</button></div>'+
         '<label class="dchk"><input type="checkbox" id="dAdult"'+(s.adult?' checked':'')+'><span>I\'m 18 or older and agree to the Rules.</span></label>'+
-        '<div class="dsmall">We\'ll text you a code to confirm your number, and again only if you win. We never sell or share your number. Msg &amp; data rates may apply. Reply STOP to stop, HELP for help. <a href="https://lokaal-delivery.onrender.com/privacy.html" target="_blank" rel="noopener" style="color:#f2d58a">Privacy Policy</a></div>';
+        '<div class="dsmall">We\'ll text you a one-time code to confirm your number. We never sell or share your number, and we don\'t send other texts. If you win, we\'ll call you. Msg &amp; data rates may apply. <a href="https://lokaal-delivery.onrender.com/privacy.html" target="_blank" rel="noopener" style="color:#f2d58a">Privacy Policy</a></div>';
     }
     box.innerHTML='<div class="draw"><div class="dtop"><span class="dlbl">WEEKLY DRAWING</span><span class="dpill">'+(sat?'Ends today at noon':'Ends Saturday')+'</span></div>'+
       '<div class="dmain"><div class="dbadge"><b>$'+esc(w.prize)+'</b><small>MEAL</small></div><div><h3>Win a $'+esc(w.prize)+' meal at '+esc(w.restaurant)+'</h3><p>Enter free once a day. Winner drawn every Saturday.</p></div></div>'+
-      body+(s.err?'<div class="derr">'+esc(s.err)+'</div>':'')+
+      wonHtml+body+(s.err?'<div class="derr">'+esc(s.err)+'</div>':'')+
       '<div class="dfoot"><span>'+(w.sponsor?'This week sponsored by '+(w.sponsorLink?'<a href="'+esc(w.sponsorLink)+'" target="_blank" rel="noopener"><b>'+esc(w.sponsor)+'</b></a>':'<b>'+esc(w.sponsor)+'</b>'):'')+'</span>'+rules+'</div></div>';
   }
   function dKeep(){ var p=$("dPhone"),a=$("dAdult"),d=$("dDeals"),c=$("dCode"); if(c) dState.code=c.value; if(p) dState.phone=p.value; if(a) dState.adult=a.checked; if(d) dState.deals=d.checked; }
