@@ -61,6 +61,11 @@
   .ad.empty{display:flex;align-items:center;justify-content:center;text-align:center;padding:18px;background:#fbf3e2;border:1px solid var(--line)}
   .ad.empty b{display:block;color:var(--green);font-size:18px}.ad.empty span{display:block;color:var(--muted);font-size:13px;margin-top:6px}
 
+  .ad.empty .pill{display:inline-block;margin-top:12px;background:var(--dk);color:#fff;border-radius:999px;padding:8px 16px;font-weight:800;font-size:14px}
+  .buyad{display:flex;align-items:center;gap:12px;margin-top:10px;background:#fff8e6;border:1.5px solid var(--gold);border-radius:18px;padding:12px;text-decoration:none;color:var(--text)}
+  .buyad .ic{flex:0 0 42px;height:42px;border-radius:12px;background:var(--dk);color:#f2d58a;display:flex;align-items:center;justify-content:center}
+  .buyad .t{flex:1;min-width:0}.buyad b{display:block;color:var(--green);font-size:15px}.buyad small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  .buyad .pill{flex:0 0 auto;background:var(--dk);color:#fff;border-radius:999px;padding:7px 12px;font-weight:800;font-size:13px;white-space:nowrap}
   h3.sec{margin:20px 4px 10px;font-size:13px;letter-spacing:2px;color:var(--green);font-weight:800}
   h3.sec span{color:var(--gold)}
 
@@ -144,6 +149,9 @@
 
     <h3 class="sec">MORE <span>FROM LOKAAL</span></h3>
     <div class="cuts" id="cuts"></div>
+
+    <h3 class="sec">ADVERTISE <span>ON LOKAAL</span></h3>
+    <a class="buyad" id="buyAd" href="https://www.lokaalhome1.com/ad-plans-home" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></span><span class="t"><b>Buy an Ad</b><small>Your business on the Lokaal home page · 3 ads rotate</small></span><span class="pill">Buy an Ad ›</span></a>
 
     <div class="dl">
       <b>Get the Lokaal app</b>
@@ -240,9 +248,12 @@
         '<span class="tx"><span class="bar"></span><b>'+esc(x.label)+'</b><small>'+esc(x.tagline||"")+'</small></span></a>';
     }).join("");
   }
+  var AD_PLANS="https://www.lokaalhome1.com/ad-plans-home";
   function renderAd(){
-    var a=H.houseAd||{};
-    $("adBox").innerHTML='<'+(a.link?'a href="'+esc(a.link)+'" target="_blank" rel="noopener"':'div')+' class="ad empty"><div><b>'+esc(a.text||"Your business here")+'</b><span>Your ad shows here for everyone who opens Lokaal</span></div></'+(a.link?'a':'div')+'>';
+    var a=H.houseAd||{}, link=a.link||H.advertiseLink||AD_PLANS;
+    $("buyAd").href=H.advertiseLink||AD_PLANS;
+    // tapping the empty ad spot opens the ad plans page
+    $("adBox").innerHTML='<a href="'+esc(link)+'" target="_blank" rel="noopener" class="ad empty"><div><b>'+esc(a.text||"Your business here")+'</b><span>Your ad shows here for everyone who opens Lokaal</span><span class="pill">Buy an Ad ›</span></div></a>';
   }
   function renderCuts(){
     $("cuts").innerHTML=(H.shortcuts||[]).map(function(c){
