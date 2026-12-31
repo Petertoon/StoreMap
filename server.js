@@ -20,6 +20,7 @@ const cardToolsRouter = require("./routes/cardtools");
 const storeItemsRouter = require("./routes/storeitems");
 const addListingRouter = require("./routes/addlisting");
 const communityPostsRouter = require("./routes/communityposts");
+const adsAdminRouter = require("./routes/adsadmin"); // Ads Admin (/ads-admin)
 const debugCollectionsRouter = require("./routes/debug-collections"); // TEMPORARY — remove both debug lines once sites.json is confirmed
 
 const app = express();
@@ -32,6 +33,8 @@ app.get("/", (req, res, next) => {
   if (!fs.existsSync(path.join(__dirname, "public", "index.html"))) return res.redirect(302, "/home");
   next();
 });
+// Ads Admin page — kept in private/ so it is not served as a public file; sign-in uses ADS_ADMIN_PASSWORD from Render
+app.get("/ads-admin", (req, res) => { res.set("Cache-Control", "no-store"); res.sendFile(path.join(__dirname, "private", "ads-admin.html")); });
 app.use(express.static(path.join(__dirname, "public"), { extensions: ["html"] })); // /stores, /bizcards, /exchange, /vehicles, /equipment, /properties, /community, /restaurants, /apps and /home serve their .html pages
 app.use("/api/stores", storesRouter);
 app.use("/api/bizcards", bizcardsRouter);
@@ -50,6 +53,7 @@ app.use("/api/add-item", addItemRouter);
 app.use("/api/card-tools", cardToolsRouter);
 app.use("/api/store-items", storeItemsRouter);
 app.use("/api/community-posts", communityPostsRouter); // jobs, garage sales, lost & found, town alerts
+app.use("/api/ads-admin", adsAdminRouter);
 app.use("/api/add-listing", addListingRouter); // dealers & agents: Vehicles, Equipment, Properties
 app.use("/api/debug-collections", debugCollectionsRouter); // TEMPORARY
 
