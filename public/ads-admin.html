@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Lokaal Ads Admin</title>
+<style>
+  :root{--bg:#141210;--card:#1f1b17;--line:#3a322a;--text:#f4ede2;--muted:#b3a593;--gold:#e0b354;--green:#5fa36a;--red:#d0574a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  .wrap{max-width:760px;margin:0 auto;padding:16px 14px 80px}
+  h1{font-size:22px;margin:4px 0 2px}h1 span{color:var(--gold)}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+  label{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:12px 0 5px}
+  input,select{width:100%;background:#2a241e;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font:inherit}
+  input[type=checkbox]{width:22px;height:22px;vertical-align:middle;margin:0 8px 0 0}
+  button,.btn{border:0;border-radius:999px;padding:11px 18px;font:inherit;font-weight:800;cursor:pointer;background:var(--gold);color:#1b160f}
+  button.ghost{background:#2f2821;color:var(--text);border:1px solid var(--line)}
+  button.red{background:var(--red);color:#fff}
+  button:disabled{opacity:.5}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .row>*{flex:1}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;margin-top:12px}
+  .chips button{flex:0 0 auto;padding:8px 14px;background:#2a241e;color:var(--text);border:1px solid var(--line);font-weight:700}
+  .chips button.on{background:var(--gold);color:#1b160f;border-color:var(--gold)}
+  .ad{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:10px;cursor:pointer}
+  .ad img,.ad .noimg{width:96px;height:40px;object-fit:cover;border-radius:8px;background:#2a241e;flex:0 0 96px}
+  .ad .tx{flex:1;min-width:0}.ad b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ad small{color:var(--muted);display:block;font-size:12px}
+  .tag{font-size:11px;font-weight:800;border-radius:999px;padding:3px 9px;flex:0 0 auto}
+  .tag.live{background:#24402a;color:#9fe0a9}.tag.off{background:#3a2522;color:#f0a59b}.tag.wait{background:#3a321f;color:#f2d58a}
+  .preview{margin-top:8px;border-radius:12px;overflow:hidden;aspect-ratio:12/5;background:#2a241e;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px}
+  .preview img{width:100%;height:100%;object-fit:cover}
+  .msg{margin-top:10px;font-size:14px}.msg.err{color:#f0a59b}.msg.ok{color:#9fe0a9}
+  .hint{color:var(--muted);font-size:12px;margin-top:5px}
+  .hide{display:none!important}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .count{color:var(--muted);font-size:13px;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><h1>Lokaal <span>Ads Admin</span></h1><div class="sub">Add, change and turn off the ads on every Lokaal page.</div></div>
+    <button class="ghost hide" id="out">Sign out</button>
+  </div>
+
+  <!-- sign in -->
+  <div class="card" id="login">
+    <label for="pw">Admin password</label>
+    <input id="pw" type="password" autocomplete="current-password">
+    <div class="row" style="margin-top:12px"><button id="go">Sign in</button></div>
+    <div class="msg err" id="lmsg"></div>
+  </div>
+
+  <!-- list -->
+  <div id="main" class="hide">
+    <div class="card">
+      <div class="row">
+        <div><label for="site">Wix site</label><select id="site"></select></div>
+        <div style="flex:0 0 auto;align-self:flex-end"><button id="add">+ New ad</button></div>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="count" id="count"></div>
+    </div>
+    <div class="msg err" id="mmsg"></div>
+    <div id="list"></div>
+  </div>
+
+  <!-- edit -->
+  <div class="card hide" id="edit">
+    <div class="top"><b id="etitle">New ad</b><button class="ghost" id="back">‹ Back</button></div>
+    <label for="f_page">Page</label>
+    <input id="f_page" list="pages" placeholder="Home, Restaurants, Exchange…">
+    <datalist id="pages"></datalist>
+    <label for="f_title">Spot (Title)</label>
+    <input id="f_title" list="spots" placeholder="Main Page">
+    <datalist id="spots"></datalist>
+    <div class="hint" id="spotHint"></div>
+    <div id="w_region"><label for="f_region">Region</label><input id="f_region" placeholder="Blank or all = every region"><div class="hint">Home ads: blank or "all" shows in every region. Otherwise type the region exactly as it shows in the app.</div></div>
+    <div id="w_adTitle"><label for="f_adTitle">Business name</label><input id="f_adTitle"></div>
+    <div id="w_adCity"><label for="f_adCity">Town</label><input id="f_adCity"></div>
+    <label>Ad picture</label>
+    <div class="row">
+      <button class="ghost" id="pick" type="button" style="flex:0 0 auto">Upload picture</button>
+      <input id="file" type="file" accept="image/*" class="hide">
+      <input id="f_adImage" placeholder="or paste a picture address">
+    </div>
+    <div class="hint">Wide pictures work best (about 1200 × 500).</div>
+    <div class="preview" id="prev">No picture yet</div>
+    <label for="f_adLink">Link when tapped</label>
+    <input id="f_adLink" placeholder="https://…">
+    <div class="two">
+      <div><label for="f_adStart">Start date</label><input id="f_adStart" type="date"></div>
+      <div><label for="f_adEnd">End date</label><input id="f_adEnd" type="date"></div>
+    </div>
+    <div class="two">
+      <div><label for="f_order">Order</label><input id="f_order" type="number" placeholder="1"></div>
+      <div><label>&nbsp;</label><label style="text-transform:none;font-size:15px;color:var(--text);margin:8px 0"><input type="checkbox" id="f_adActive" checked>Ad is on</label></div>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button id="save">Save</button>
+      <button class="red hide" id="del">Delete</button>
+    </div>
+    <div class="msg" id="emsg"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var API="/api/ads-admin", KEY="lokaalAdsAdmin";
+  var $=function(id){return document.getElementById(id);};
+  var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});};
+  var token="", rows=[], fields=[], filter="All", cur=null, delArm=null;
+  try{token=localStorage.getItem(KEY)||"";}catch(e){}
+
+  var PAGES=["Home","Restaurants","Exchange","Vehicles","Equipment","Properties","Community","Stores","Biz Cards"];
+  var SPOTS={
+    home:"Main Page — up to 3 rotate at the top of the Home page.",
+    restaurant:"Main Page — rotates at the top of the Restaurants page. Not for restaurants.",
+    exchange:"Main Page = big window on the Exchange start screen. Home Items / Work Items = window inside that list.",
+    community:"Main Page — replaces the welcome picture on the Community page."
+  };
+  var norm=function(s){return String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");};
+
+  function call(method,url,body,raw){
+    var h={"x-admin-token":token};
+    if(body&&!raw) h["Content-Type"]="application/json";
+    if(raw) h["Content-Type"]=raw;
+    return fetch(API+url,{method:method,headers:h,body:raw?body:(body?JSON.stringify(body):undefined)}).then(function(r){
+      return r.json().catch(function(){return {};}).then(function(j){
+        if(r.status===401&&url!=="/login"){signOut();throw new Error(j.error||"Please sign in again.");}
+        if(!r.ok) throw new Error(j.error||("Error "+r.status));
+        return j;
+      });
+    });
+  }
+  function signOut(){token="";try{localStorage.removeItem(KEY);}catch(e){}show("login");}
+  function show(which){
+    $("login").classList.toggle("hide",which!=="login");
+    $("main").classList.toggle("hide",which!=="main");
+    $("edit").classList.toggle("hide",which!=="edit");
+    $("out").classList.toggle("hide",which==="login");
+    window.scrollTo(0,0);
+  }
+
+  $("go").onclick=function(){
+    $("lmsg").textContent="";
+    call("POST","/login",{password:$("pw").value}).then(function(j){
+      token=j.token;try{localStorage.setItem(KEY,token);}catch(e){}
+      $("pw").value="";start();
+    }).catch(function(e){$("lmsg").textContent=e.message;});
+  };
+  $("pw").onkeydown=function(e){if(e.key==="Enter")$("go").onclick();};
+  $("out").onclick=signOut;
+
+  function start(){
+    show("main");
+    call("GET","/sites").then(function(j){
+      var saved="";try{saved=localStorage.getItem(KEY+"Site")||"";}catch(e){}
+      var list=j.sites||[], pick=list.indexOf(saved)>=0?saved:(list.indexOf("lokaalr1.com")>=0?"lokaalr1.com":list[0]);
+      $("site").innerHTML=list.map(function(s){return '<option'+(s===pick?' selected':'')+'>'+esc(s)+'</option>';}).join("");
+      load();
+    }).catch(function(e){$("mmsg").textContent=e.message;});
+  }
+  $("site").onchange=function(){try{localStorage.setItem(KEY+"Site",this.value);}catch(e){}filter="All";load();};
+
+  function load(){
+    $("mmsg").textContent="";$("list").innerHTML='<div class="count">Loading…</div>';
+    call("GET","/listings?site="+encodeURIComponent($("site").value)).then(function(j){
+      rows=j.rows||[];fields=j.fields||[];
+      if(fields.indexOf("page")<0) $("mmsg").textContent='This site\'s Biz Listings has no "Page" field. Add a Text field named Page in the Wix CMS.';
+      render();
+    }).catch(function(e){$("list").innerHTML="";$("mmsg").textContent=e.message;});
+  }
+
+  function state(r){
+    var today=new Date().toISOString().slice(0,10);
+    if(r.adActive===false) return ["off","Off"];
+    if(!r.adImage) return ["wait","No picture"];
+    if(r.adStart&&r.adStart>today) return ["wait","Starts "+r.adStart];
+    if(r.adEnd&&r.adEnd<today) return ["off","Ended"];
+    return ["live","Live"];
+  }
+  function pageList(){
+    var seen=PAGES.slice();
+    rows.forEach(function(r){var p=String(r.page||"").trim();if(p&&!seen.some(function(x){return norm(x)===norm(p);}))seen.push(p);});
+    return seen;
+  }
+  function render(){
+    var pages=["All"].concat(pageList());
+    $("chips").innerHTML=pages.map(function(p){return '<button data-p="'+esc(p)+'" class="'+(p===filter?'on':'')+'">'+esc(p)+'</button>';}).join("");
+    var list=rows.filter(function(r){return filter==="All"||norm(r.page).replace(/s$/,"")===norm(filter).replace(/s$/,"");});
+    list.sort(function(a,b){return String(a.page).localeCompare(String(b.page))||String(a.title).localeCompare(String(b.title))||((+a.order||0)-(+b.order||0));});
+    var live=list.filter(function(r){return state(r)[0]==="live";}).length;
+    $("count").textContent=list.length+" row"+(list.length===1?"":"s")+" · "+live+" live";
+    $("list").innerHTML=list.length?list.map(function(r){
+      var st=state(r);
+      return '<div class="ad" data-id="'+esc(r.id)+'">'+(r.adImage?'<img src="'+esc(r.adImage)+'" alt="">':'<span class="noimg"></span>')+
+        '<span class="tx"><b>'+esc(r.adTitle||r.title||"(no title)")+'</b><small>'+esc([r.page,r.title,r.region].filter(Boolean).join(" · "))+'</small>'+
+        '<small>'+esc((r.adStart||"…")+" → "+(r.adEnd||"no end"))+'</small></span><span class="tag '+st[0]+'">'+esc(st[1])+'</span></div>';
+    }).join(""):'<div class="count">No ads here yet. Tap + New ad.</div>';
+  }
+  $("chips").onclick=function(e){var b=e.target.closest("[data-p]");if(!b)return;filter=b.getAttribute("data-p");render();};
+  $("list").onclick=function(e){var d=e.target.closest("[data-id]");if(!d)return;var id=d.getAttribute("data-id");openEdit(rows.filter(function(r){return r.id===id;})[0]);};
+  $("add").onclick=function(){openEdit(null);};
+  $("back").onclick=function(){show("main");};
+
+  var F=["page","title","region","adTitle","adCity","adImage","adLink","adStart","adEnd","order"];
+  function openEdit(r){
+    cur=r;delArm=null;$("del").textContent="Delete";$("emsg").textContent="";$("emsg").className="msg";
+    $("etitle").textContent=r?"Edit ad":"New ad";
+    ["region","adTitle","adCity"].forEach(function(k){$("w_"+k).classList.toggle("hide",fields.indexOf(k)<0);});
+    $("pages").innerHTML=pageList().map(function(p){return '<option value="'+esc(p)+'">';}).join("");
+    var spots=["Main Page","Home Items","Work Items"];
+    rows.forEach(function(x){if(x.title&&spots.indexOf(x.title)<0)spots.push(x.title);});
+    $("spots").innerHTML=spots.map(function(p){return '<option value="'+esc(p)+'">';}).join("");
+    F.forEach(function(k){$("f_"+k).value=r&&r[k]!=null?r[k]:"";});
+    if(!r){$("f_page").value=filter!=="All"?filter:"";$("f_title").value="Main Page";$("f_adStart").value=new Date().toISOString().slice(0,10);}
+    $("f_adActive").checked=!r||r.adActive!==false;
+    $("del").classList.toggle("hide",!r);
+    spotHint();prev();show("edit");
+  }
+  function spotHint(){
+    var p=norm($("f_page").value).replace(/s$/,"");$("spotHint").textContent=SPOTS[p]||"Main Page is the ad window at the top of the page.";
+  }
+  $("f_page").oninput=spotHint;
+  function prev(){var u=$("f_adImage").value.trim();$("prev").innerHTML=u?'<img src="'+esc(u)+'" alt="">':"No picture yet";}
+  $("f_adImage").oninput=prev;
+
+  // picture upload: shrink on the phone first, then send to Wix Media of this site
+  $("pick").onclick=function(){$("file").click();};
+  $("file").onchange=function(){
+    var f=this.files&&this.files[0];if(!f)return;this.value="";
+    $("emsg").className="msg";$("emsg").textContent="Uploading picture…";$("save").disabled=true;
+    shrink(f).then(function(blob){
+      var name=(f.name||"ad").replace(/\.[^.]+$/,"")+".jpg";
+      return call("POST","/upload?site="+encodeURIComponent($("site").value)+"&name="+encodeURIComponent(name),blob,"image/jpeg");
+    }).then(function(j){
+      if(!j.url) throw new Error("Upload finished but no picture address came back.");
+      $("f_adImage").value=j.url;prev();$("emsg").className="msg ok";$("emsg").textContent="Picture uploaded. Tap Save.";
+    }).catch(function(e){$("emsg").className="msg err";$("emsg").textContent=e.message;}).then(function(){$("save").disabled=false;});
+  };
+  function shrink(file){
+    return new Promise(function(ok,bad){
+      var img=new Image(),url=URL.createObjectURL(file);
+      img.onload=function(){
+        var w=img.naturalWidth,h=img.naturalHeight,s=Math.min(1,1600/w);
+        var c=document.createElement("canvas");c.width=Math.round(w*s);c.height=Math.round(h*s);
+        c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+        c.toBlob(function(b){b?ok(b):bad(new Error("Could not read that picture."));},"image/jpeg",0.85);
+      };
+      img.onerror=function(){bad(new Error("Could not read that picture."));};
+      img.src=url;
+    });
+  }
+
+  $("save").onclick=function(){
+    var body={adActive:$("f_adActive").checked};
+    F.forEach(function(k){if(fields.indexOf(k)>=0)body[k]=$("f_"+k).value.trim();});
+    if(!body.page){$("emsg").className="msg err";$("emsg").textContent="Pick the page this ad goes on.";return;}
+    if(body.adStart&&body.adEnd&&body.adEnd<body.adStart){$("emsg").className="msg err";$("emsg").textContent="End date is before the start date.";return;}
+    if(body.adLink&&!/^https?:\/\//i.test(body.adLink)) body.adLink="https://"+body.adLink;
+    $("save").disabled=true;$("emsg").className="msg";$("emsg").textContent="Saving…";
+    var site="?site="+encodeURIComponent($("site").value);
+    (cur?call("PUT","/listings/"+encodeURIComponent(cur.id)+site,body):call("POST","/listings"+site,body)).then(function(){
+      filter=body.page||filter;show("main");load();
+      $("mmsg").className="msg ok";$("mmsg").textContent="Saved. The page shows it within 5 minutes.";
+    }).catch(function(e){$("emsg").className="msg err";$("emsg").textContent=e.message;}).then(function(){$("save").disabled=false;});
+  };
+  // two taps to delete (pop-up boxes don't work in the app)
+  $("del").onclick=function(){
+    if(!cur)return;
+    if(!delArm){$("del").textContent="Tap again to delete";delArm=setTimeout(function(){delArm=null;$("del").textContent="Delete";},4000);return;}
+    clearTimeout(delArm);delArm=null;
+    call("DELETE","/listings/"+encodeURIComponent(cur.id)+"?site="+encodeURIComponent($("site").value)).then(function(){
+      show("main");load();$("mmsg").className="msg ok";$("mmsg").textContent="Deleted.";
+    }).catch(function(e){$("emsg").className="msg err";$("emsg").textContent=e.message;});
+  };
+
+  if(token) start(); else show("login");
+})();
+</script>
+</body>
+</html>
